@@ -678,7 +678,10 @@ class FalscheKI:
                 k = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
                 system, nutzer = k["messages"][0]["content"], k["messages"][1]["content"]
                 FalscheKI.anfragen.append((system, nutzer))
-                if "Buchstabe" in system:
+                if system.startswith("Du verbesserst die Anweisung"):
+                    text = ('<think>…</think>{"anweisung": "VERBESSERT ' + "x" * 300 + '", '
+                            '"aenderung": "Mehr Beispiele aus dem Alltag."}')
+                elif "Buchstabe" in system:
                     text = "\n".join(f"{i + 1}: {'a' if 'EXTRABLATT' in z else 'keine'}"
                                       for i, z in enumerate(l for l in nutzer.splitlines() if "Umsatz:" in l))
                 elif "Gesamtfazit" in system:
@@ -689,7 +692,12 @@ class FalscheKI:
                     text = "\n".join(f"{i + 1}: {'Ausgaben:Lebensmittel' if 'Markt' in z else 'Erfunden'}"
                                       for i, z in enumerate(nutzer.splitlines()))
                 else:
-                    text = ('<think>rechnen …</think>{"fazit": "GEHEIMFAZIT lokal", "vorschlaege": '
+                    text = ('<think>rechnen …</think>{"fazit": "GEHEIMFAZIT lokal", "punkte": ['
+                            '{"titel": "Lebensmittel günstiger", "art": "gut", "text": "Weniger als im Ø.", '
+                            '"beispiele": [{"datum": "2026-11-03", "beschreibung": "REWE Markt"}, '
+                            '{"datum": "2026-11-04", "beschreibung": "Erfunden GmbH"}]}, '
+                            '{"titel": "Komisch", "art": "quatsch", "text": "Ohne Beispiel."}, {"titel": "", "text": "weg"}], '
+                            '"rezept": "Linsen-Dal mit Reis.", "vorschlaege": '
                             '[{"titel": "Weniger Snacks", "betrag": 15, "kategorie": "Lebensmittel"}], '
                             '"depot": "Nichts Wichtiges."}')
                 roh = json.dumps({"choices": [{"message": {"content": text}}]}).encode()
@@ -875,6 +883,57 @@ class BankAutomatik(Basis):
         self.assertTrue(FalscheKI.anfragen[-2][0].startswith("Sei streng.\n\nAntworte nur mit JSON"))
         self.assertIn("Sei streng.", FalscheKI.anfragen[-1][0])
         self.assertEqual(budget.bericht("2026-11")["text"], "Von Claude")
+
+    def test_bericht_punkte_und_reaktion(self):
+        buch.buchen("ausgabe", "2026-11-03", "REWE Markt", GIRO, [{"konto": LEB, "betrag": 800}])
+        self.ki.bericht_erstellen("2026-11")
+        # Die Eingabe hat jede Ausgabe des Monats als Quelle für Beispiele.
+        self.assertIn("- 2026-11-03 | REWE Markt | 8.00 EUR | Lebensmittel", FalscheKI.anfragen[-2][1])
+        url = starten(budget.Handler)
+        m = json.loads(anfrage(f"{url}/api/analyse?k=2026-11")[1])["monat"]["lokal"]
+        self.assertEqual(m["rezept"], "Linsen-Dal mit Reis.")
+        # Punkte ohne Titel fallen weg, unbekannte Art wird „hinweis“, erfundene Beispiele fallen weg,
+        # Betrag und Kategorie kommen aus dem Buch.
+        self.assertEqual([(p["titel"], p["art"]) for p in m["punkte"]], [("Lebensmittel günstiger", "gut"), ("Komisch", "hinweis")])
+        self.assertEqual(m["punkte"][0]["beispiele"], [{"datum": "2026-11-03", "beschreibung": "REWE Markt", "betrag": 800, "kategorie": "Lebensmittel"}])
+        # Reaktion: 👍/👎 mit Text, die KI baut sie in ihre Anweisung ein.
+        self.assertEqual(anfrage(f"{url}/api/analyse/reaktion", {"kennung": "2026-11", "wert": 5})[0], 400)
+        self.assertEqual(anfrage(f"{url}/api/analyse/reaktion", {"kennung": "quatsch", "wert": 1})[0], 400)
+        self.assertEqual(anfrage(f"{url}/api/analyse/reaktion", {"kennung": "2026-11", "wert": -1, "text": "Mehr Alltag."})[0], 200)
+        for _ in range(100):
+            if self.ki.reaktionen()["2026-11"].get("eingearbeitet"):
+                break
+            time.sleep(0.05)
+        r = json.loads(anfrage(f"{url}/api/analyse?k=2026-11")[1])["reaktion"]
+        self.assertEqual((r["wert"], r["text"], r["aenderung"]), (-1, "Mehr Alltag.", "Mehr Beispiele aus dem Alltag."))
+        system, nutzer = [a for a in FalscheKI.anfragen if a[0].startswith("Du verbesserst")][-1]
+        self.assertIn("Monatsbericht", system)
+        self.assertIn("👎 zum Bericht 2026-11: Mehr Alltag.", nutzer)
+        self.assertIn("Bisherige Anweisung:\n" + self.ki.ANWEISUNG, nutzer)
+        self.assertTrue(self.ki.anweisung().startswith("VERBESSERT"))
+        self.assertTrue(self.ki.anweisung("gesamt").startswith("Du schreibst Enzos Gesamtfazit"))
+        # Die Reaktion geht auch direkt in den nächsten Bericht.
+        self.assertIn("👎 Bericht 2026-11: Mehr Alltag.", self.ki.bericht_eingabe("2026-12"))
+        # Zurücknehmen
+        self.assertEqual(anfrage(f"{url}/api/analyse/reaktion", {"kennung": "2026-11", "wert": 0, "text": ""})[0], 200)
+        self.assertNotIn("2026-11", self.ki.reaktionen())
+        self.ki.anweisung_speichern("bericht", "")
+
+    def test_gesamtfazit_mit_punkten(self):
+        buch.buchen("ausgabe", "2026-11-03", "REWE Markt", GIRO, [{"konto": LEB, "betrag": 800}])
+        orig = self.ki.frage
+        self.ki.frage = lambda system, nutzer, **k: ('{"fazit": "Alles ruhig.", "punkte": [{"titel": "Einkauf", "art": "spar", '
+                                                    '"text": "REWE dominiert.", "beispiele": [{"datum": "2026-11-03", '
+                                                    '"beschreibung": "REWE Markt"}]}], "achten": ["Snacks", ""]}')
+        try:
+            self.assertIn("Auffällige Buchungen", self.ki.gesamt_eingabe())
+            self.assertIn("Häufigste Händler", self.ki.gesamt_eingabe())
+            self.ki.gesamt_erstellen()
+        finally:
+            self.ki.frage = orig
+        g = buch.json_laden(self.ki.GESAMT, {})
+        self.assertEqual((g["text"], g["achten"], g["punkte"][0]["art"], g["punkte"][0]["beispiele"][0]["betrag"]),
+                         ("Alles ruhig.", ["Snacks"], "spar", 800))
 
     def test_analyse_gesamtfazit_und_anweisungen(self):
         buch.buchen("ausgabe", "2026-10-03", "REWE Markt", GIRO, [{"konto": LEB, "betrag": 900}])

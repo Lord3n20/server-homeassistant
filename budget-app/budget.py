@@ -416,6 +416,7 @@ def analyse(kennung):
            "laeuft": lokal_ki.laeuft(), "status": lokal_ki.zustand["bericht"]}
     if lokal_ki.an():
         aus.update(anweisungen=lokal_ki.anweisungen_liste(), hinweise=lokal_ki.hinweise())
+    aus["reaktion"] = lokal_ki.reaktionen().get(kennung)
     if kennung == "gesamt":
         aus["gesamt"] = json_laden(lokal_ki.GESAMT, {})
         return aus
@@ -424,7 +425,8 @@ def analyse(kennung):
     b = json_laden(ausgaben.BERICHTE, {}).get(kennung) or {}
     lokal = b.get("lokal") or {}
     aus["monat"] = {"kennung": kennung, "claude": {"text": b.get("text", ""), "erstellt": b.get("erstellt", "")},
-                    "lokal": {"text": lokal.get("text", ""), "depot": lokal.get("depot", ""), "erstellt": lokal.get("erstellt", "")},
+                    "lokal": {"text": lokal.get("text", ""), "depot": lokal.get("depot", ""), "erstellt": lokal.get("erstellt", ""),
+                              "punkte": lokal.get("punkte") or [], "rezept": lokal.get("rezept", "")},
                     "vorschlaege": vorschlaege_von(b)}
     return aus
 
@@ -550,6 +552,9 @@ class Handler(BaseHTTPRequestHandler):
         if pfad == "/api/analyse/neu":
             lokal_ki.auftrag(str(daten.get("ziel") or ""))
             return self.antwort(200, {"ok": True})
+        if pfad == "/api/analyse/reaktion":
+            lokal_ki.reagieren(daten.get("kennung"), daten.get("wert"), daten.get("text"))
+            return self.antwort(200, {"reaktion": lokal_ki.reaktionen().get(str(daten.get("kennung")))})
         if pfad == "/api/bericht/bewertung":
             lokal_ki.bewerten(str(daten.get("monat") or ""), str(daten.get("titel") or ""), daten.get("wert"))
             return self.antwort(200, {"ok": True})

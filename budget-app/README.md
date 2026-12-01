@@ -73,6 +73,15 @@ Läuft auf dem Server, nichts verlässt ihn. Ohne die App (oder im Desktop-Progr
   nur ein Bericht gleichzeitig. Darunter sind die **ganzen Anweisungen** (Monatsbericht, Prüfung, Gesamtfazit,
   Depot-Update) änderbar, „Vorgabe“ holt den Standard zurück (`einstellungen.json` → `ki_anweisungen`). Vorgabe für den
   Monatsbericht ist `bericht_anweisung` aus der Konfiguration der App. Die Hinweise an die lokale KI stehen jetzt auch dort.
+- **Aufbau der Berichte (0.26.0):** Monatsbericht und Gesamtfazit bestehen aus einem Fazit und 4 bis 6 ausgearbeiteten
+  Punkten (Art „läuft gut“, „Achtung“, „Einordnung“, „Sparchance“ mit eigener Farbe), je mit 1 bis 3 echten Buchungen als
+  Beispiel. Die KI nennt nur Datum und Beschreibung; die App sucht die Buchung im Buch und nimmt Betrag und Kategorie von
+  dort, Erfundenes fällt weg. Dazu Rezepttipp (Monat) bzw. „Darauf achten“ (gesamt). Die Antwortlänge richtet sich nach
+  dem freien Platz im Kontext (16k) der App „KI (colibri)“.
+- **Reaktion auf Berichte:** unter jedem lokalen Bericht 👍/👎 mit kurzem Text (`reaktionen.json`). Die lokale KI schreibt
+  damit ihre eigene Anweisung (Monatsbericht bzw. Gesamtfazit) um, sobald sie frei ist, und speichert sie als „eigene
+  Fassung“ (zurück mit „Vorgabe“); was sie geändert hat, steht unter der Reaktion. Die letzten Reaktionen gehen außerdem
+  direkt in den nächsten Bericht.
 - **Depot-Update jeden Sonntag** (ab 3 Uhr, einmal je Woche): Nachrichten der Woche und Kennzahlen je Position über die
   Suche, daraus 3 bis 6 Sätze; steht oben im Reiter Depot (`depot_update.json`, nur das neueste).
 - Beim Einordnen bekommt die KI Umsätze, Kategorien und frühere Zuordnungen, keine Salden; den Monatsbericht schreibt sie mit allen Zahlen. Nichts davon geht an Claude.

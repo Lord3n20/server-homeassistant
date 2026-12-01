@@ -257,6 +257,10 @@ def bericht_eingabe(monat):
     teile.append("Größte Posten:")
     teile += [f"- {z['datum']} {z['beschreibung'][:50]}: {z['gesamt'] / 100:.2f} EUR ({', '.join(sorted({p['kategorie'] for p in z['positionen']}))})"
               for z in posten]
+    teile.append("Alle Ausgaben des Monats (Datum | Beschreibung | Betrag | Kategorie); Beispiele nur aus dieser Liste:")
+    teile += [f"- {z['datum']} | {z['beschreibung'][:60]} | {z['gesamt'] / 100:.2f} EUR | "
+              f"{', '.join(sorted({p['kategorie'].split(':', 1)[-1] for p in z['positionen']}))}"
+              for z in sorted(zeilen, key=lambda z: z["datum"])[:150]]
     if fest:
         teile.append("Feste wiederkehrende Ausgaben:")
         teile += [f"- {w['name']}: {w['betrag']:.2f} EUR alle {w['alle_monate']} Monat(e) ({w['kategorie']})" for w in fest]
@@ -296,8 +300,13 @@ def bericht_eingabe(monat):
 
 
 def rueckmeldung_zeilen():
-    """Enzos Hinweise und seine 👍/👎 der letzten zwölf Monate."""
+    """Enzos Hinweise, seine 👍/👎 der letzten zwölf Monate und seine Reaktionen auf frühere Berichte."""
     teile = []
+    letzte = sorted(reaktionen().items(), key=lambda x: x[1].get("zeit", ""))[-5:]
+    if letzte:
+        teile.append("Enzos Reaktionen auf frühere Berichte (beachte sie):")
+        teile += [f"- {'👍' if v['wert'] > 0 else '👎' if v['wert'] < 0 else '•'} Bericht {k}: {v.get('text') or 'ohne Text'}"
+                  for k, v in letzte]
     eigene = hinweise()
     if eigene:
         teile.append(f"Enzos Hinweise an dich (beachte sie):\n{eigene}")
@@ -326,11 +335,20 @@ def vermoegen_zeilen(st):
 
 
 # Vorgabe für die Anweisung; im Reiter Analyse änderbar (früher nur Konfiguration → „bericht_anweisung“).
-ANWEISUNG = 'Du schreibst Enzos Monatsbericht für sein Budget-Panel (er ist Student in Aachen). Sprich ihn mit du an. Das Panel zeichnet Verlauf, Kategorien, Händler und größte Posten selbst: wiederhole diese Zahlen nicht, sondern sag, was die Grafiken nicht von selbst zeigen. Fazit: höchstens drei kurze Sätze mit der wichtigsten Erkenntnis, auch zu Einnahmen, Sparquote, Kontoständen, Depot und Sparziel; wenn im Monat auffällig wenig gebucht ist, sag das. Danach eine eigene Zeile mit einem fleischfreien Rezepttipp in einem Satz. Dazu 2 bis 3 konkrete, realistische Sparvorschläge, Titel mit höchstens vier Wörtern, Betrag in Euro pro Monat. Regeln: ehrlich, ohne Vorwürfe. Fahrradteile nicht kommentieren. Einzelne Fast-Food-Besuche nicht hochrechnen und nicht als Muster werten. Fleisch fürs Wochenende ist gewollt und kein Sparpotenzial. Das Claude-Abo nie als Sparvorschlag. Die Wochenzeitung der Freitag ist gekündigt: nicht als Sparvorschlag nennen. Einkäufe bei dm sind bewusst, dort kein Sparpotenzial sehen. Getränke kosten wegen der Studentenverbindung mehr als üblich, Essen weniger. Bargeldabhebungen sind normale Ausgaben. Miete nicht als Sparpotenzial. Zum Depot darfst du Tipps geben (Aufteilung, Kosten, Sparrate, Risiko, Notgroschen), sachlich begründet und ohne Kursprognosen.'
+ANWEISUNG = 'Du schreibst Enzos Monatsbericht für sein Budget-Panel (er ist Student in Aachen). Sprich ihn mit du an. Das Panel zeichnet Verlauf, Kategorien, Händler und größte Posten selbst: zähl diese Zahlen nicht bloß auf, sondern ordne sie ein und sag, was die Grafiken nicht von selbst zeigen. Schreib ausführlich und konkret: arbeite mehrere klar getrennte Punkte aus (auch zu Einnahmen, Sparquote, Kontoständen, Depot und Sparziel), belege jeden mit Zahlen und echten Buchungen als Beispiel und sag, was daraus folgt; wenn im Monat auffällig wenig gebucht ist, sag das. Dazu ein fleischfreier Rezepttipp in einem Satz und 2 bis 3 konkrete, realistische Sparvorschläge, Titel mit höchstens vier Wörtern, Betrag in Euro pro Monat. Regeln: ehrlich, ohne Vorwürfe. Fahrradteile nicht kommentieren. Einzelne Fast-Food-Besuche nicht hochrechnen und nicht als Muster werten. Fleisch fürs Wochenende ist gewollt und kein Sparpotenzial. Das Claude-Abo nie als Sparvorschlag. Die Wochenzeitung der Freitag ist gekündigt: nicht als Sparvorschlag nennen. Einkäufe bei dm sind bewusst, dort kein Sparpotenzial sehen. Getränke kosten wegen der Studentenverbindung mehr als üblich, Essen weniger. Bargeldabhebungen sind normale Ausgaben. Miete nicht als Sparpotenzial. Zum Depot darfst du Tipps geben (Aufteilung, Kosten, Sparrate, Risiko, Notgroschen), sachlich begründet und ohne Kursprognosen.'
 # Fest angehängt, damit die App die Antwort lesen kann.
 FORMAT = ("Antworte nur mit JSON in dieser Form: "
-          '{"fazit": "...", "vorschlaege": [{"titel": "...", "betrag": 12.5, "kategorie": "Ausgaben:Lebensmittel"}], '
-          '"depot": "..."} – Betrag in Euro pro Monat, die Kategorie exakt wie in den Daten oder leer. "depot": kurzes '
+          '{"fazit": "...", "punkte": [{"titel": "...", "art": "achtung", "text": "...", "beispiele": '
+          '[{"datum": "2026-11-03", "beschreibung": "REWE Markt"}]}], "rezept": "...", '
+          '"vorschlaege": [{"titel": "...", "betrag": 12.5, "kategorie": "Ausgaben:Lebensmittel"}], "depot": "..."}. '
+          '"fazit": 3 bis 5 Sätze Gesamteindruck. "punkte": 4 bis 6 klar verschiedene Punkte, jeder zu einem eigenen '
+          "Thema (z. B. Entwicklung der Ausgaben, eine auffällige Kategorie oder ein Händler, Einnahmen und Sparquote, "
+          "Fixkosten, Konten und Sparziel, ein Muster im Alltag), keine Wiederholungen; Titel höchstens sechs Wörter; "
+          '"art" ist "gut" (läuft gut), "achtung" (wird teurer oder riskant), "hinweis" (zur Einordnung) oder "spar" '
+          '(Sparchance); "text" 3 bis 6 Sätze mit konkreten Zahlen aus den Daten, Vergleich zum Ø oder Vormonat und was '
+          'daraus folgt; "beispiele" 1 bis 3 passende Buchungen aus der Liste der Ausgaben des Monats (Datum und '
+          'Beschreibung genau so), leer, wenn keine passt. "rezept": ein fleischfreier Rezepttipp in einem Satz. '
+          '"vorschlaege": Betrag in Euro pro Monat, die Kategorie exakt wie in den Daten oder leer. "depot": kurzes '
           "Update zu den Depotpositionen (2 bis 5 Sätze): wichtige Nachrichten des Monats und Kennzahlen aus den "
           "Suchergebnissen (mit Quelle), Einordnung für ihn; leer, wenn es nichts Wichtiges gibt oder kein Depot da ist.")
 OPTIONEN = DATA / "options.json"  # von Home Assistant geschrieben
@@ -338,18 +356,72 @@ OPTIONEN = DATA / "options.json"  # von Home Assistant geschrieben
 
 
 
-def _bericht_lesen(antwort):
+ARTEN = ("gut", "achtung", "hinweis", "spar")
+
+
+def _beispiel(b, zeilen):
+    """Eine Buchung, die die KI als Beispiel nennt, im Buch suchen; Betrag und Kategorie kommen aus dem Buch,
+    damit nichts Erfundenes im Bericht landet. Ohne eindeutigen Treffer kein Beispiel."""
+    if not isinstance(b, dict):
+        return None
+    name, datum = str(b.get("beschreibung") or "").strip().lower(), str(b.get("datum") or "")[:10]
+    if len(name) < 2:
+        return None
+    passend = [z for z in zeilen if name in z["beschreibung"].lower() or z["beschreibung"].lower() in name]
+    genau = [z for z in passend if z["datum"] == datum]
+    treffer = genau or (passend if len(passend) == 1 else [])
+    if not treffer:
+        return None
+    z = treffer[0]
+    return {"id": z["id"], "datum": z["datum"], "beschreibung": z["beschreibung"], "betrag": z["gesamt"],
+            "kategorie": ", ".join(sorted({p["kategorie"].split(":", 1)[-1] for p in z["positionen"]}))}
+
+
+def _punkte(roh, zeilen):
+    punkte = []
+    for p in roh if isinstance(roh, list) else []:
+        if not isinstance(p, dict):
+            continue
+        titel, text = str(p.get("titel") or "").strip()[:80], str(p.get("text") or "").strip()[:2500]
+        if not titel or not text:
+            continue
+        art = str(p.get("art") or "").strip().lower()
+        beispiele, gesehen = [], set()
+        for b in p.get("beispiele")[:4] if isinstance(p.get("beispiele"), list) else []:
+            z = _beispiel(b, zeilen)
+            if z and z["id"] not in gesehen:
+                gesehen.add(z.pop("id"))
+                beispiele.append(z)
+        punkte.append({"titel": titel, "art": art if art in ARTEN else "hinweis", "text": text, "beispiele": beispiele[:3]})
+    return punkte[:8]
+
+
+def _json(antwort):
+    return json.loads(antwort[antwort.index("{"):antwort.rindex("}") + 1])
+
+
+def _bericht_lesen(antwort, zeilen=()):
     try:
-        roh = json.loads(antwort[antwort.index("{"):antwort.rindex("}") + 1])
+        roh = _json(antwort)
         text = str(roh["fazit"]).strip()
         vorschlaege = [{"titel": str(v["titel"]), "betrag": v["betrag"], "kategorie": str(v.get("kategorie") or "")}
                        for v in roh.get("vorschlaege") or [] if v.get("titel") and v.get("betrag") is not None]
         depot_text = str(roh.get("depot") or "").strip()[:3000]
+        punkte = _punkte(roh.get("punkte"), zeilen)
+        rezept = str(roh.get("rezept") or "").strip()[:400]
     except (ValueError, KeyError, TypeError, AttributeError):
         raise OSError("KI: Bericht nicht lesbar")
     if not text:
         raise OSError("KI: Bericht leer")
-    return text, vorschlaege, depot_text
+    return {"text": text, "vorschlaege": vorschlaege, "depot": depot_text, "punkte": punkte, "rezept": rezept}
+
+
+KONTEXT = 16384  # so groß ist das Fenster der App „KI (colibri)“
+
+
+def _platz(*texte, hoechstens=8000):
+    """Wie viel die Antwort (mit Nachdenken) noch haben darf, grob 3 Zeichen je Token."""
+    return max(2500, min(hoechstens, KONTEXT - sum(len(t) for t in texte) // 3 - 300))
 
 
 PRUEFUNG = ("Du prüfst den Entwurf eines Monatsberichts gegen die Daten und die Anweisung. Korrigiere jede Zahl, die "
@@ -477,19 +549,25 @@ def bericht_erstellen(monat):
     netz = netz_fakten()
     if netz:
         daten += "\n\n" + netz
-    text, vorschlaege, depot_text = _bericht_lesen(frage(system, daten, max_tokens=8000, denken=True, timeout=10 * 3600))
-    entwurf = json.dumps({"fazit": text, "vorschlaege": vorschlaege, "depot": depot_text}, ensure_ascii=False)
+    zeilen = buch.ausgabezeilen(f"{monat}-01", f"{monat}-31")
+    b = _bericht_lesen(frage(system, daten, max_tokens=_platz(system, daten), denken=True, timeout=10 * 3600), zeilen)
+    entwurf = json.dumps({"fazit": b["text"], "punkte": [{**p, "beispiele": [{"datum": x["datum"], "beschreibung": x["beschreibung"]}
+                                                                               for x in p["beispiele"]]} for p in b["punkte"]],
+                          "rezept": b["rezept"], "vorschlaege": b["vorschlaege"], "depot": b["depot"]}, ensure_ascii=False)
     try:
-        text, vorschlaege, depot_text = _bericht_lesen(frage(
-            anweisung("pruefung") + "\n\nAnweisung:\n" + anweisung() + "\n\n" + FORMAT,
-            f"Daten:\n{daten}\n\nEntwurf:\n{entwurf}", max_tokens=8000, denken=True, timeout=10 * 3600))
+        system2 = anweisung("pruefung") + "\n\nAnweisung:\n" + anweisung() + "\n\n" + FORMAT
+        nutzer2 = f"Daten:\n{daten}\n\nEntwurf:\n{entwurf}"
+        geprueft = _bericht_lesen(frage(system2, nutzer2, max_tokens=_platz(system2, nutzer2), denken=True, timeout=10 * 3600), zeilen)
+        # Streicht die Prüfung alle Punkte, bleiben die des Entwurfs.
+        b = {**geprueft, "punkte": geprueft["punkte"] or b["punkte"]}
     except OSError as ex:
         print(f"KI (Bericht): Prüfung fehlgeschlagen, Entwurf bleibt ({ex})")
+    zusatz = {k: b[k] for k in ("depot", "punkte", "rezept") if b[k]} or None
     try:
-        ausgaben.bericht_speichern(monat, text, vorschlaege, lokal=True, zusatz={"depot": depot_text} if depot_text else None)
+        ausgaben.bericht_speichern(monat, b["text"], b["vorschlaege"], lokal=True, zusatz=zusatz)
     except BuchFehler:
         # Eine erfundene Kategorie: dann die Vorschläge ohne Kategorie.
-        ausgaben.bericht_speichern(monat, text, [{**v, "kategorie": ""} for v in vorschlaege], lokal=True, zusatz={"depot": depot_text} if depot_text else None)
+        ausgaben.bericht_speichern(monat, b["text"], [{**v, "kategorie": ""} for v in b["vorschlaege"]], lokal=True, zusatz=zusatz)
 
 
 # ---------- Gesamtfazit über den ganzen Zeitraum (Reiter Analyse) ----------
@@ -498,15 +576,20 @@ GESAMT = DATA / "gesamtfazit.json"
 GESAMT_ANWEISUNG = ('Du schreibst Enzos Gesamtfazit über den ganzen Zeitraum seines Budgets (er ist Student in Aachen). '
                     'Sprich ihn mit du an. Schau auf die Entwicklung über alle Monate statt auf einzelne: wie sich Ausgaben, '
                     'Einnahmen und Sparquote entwickeln, welche Kategorien dauerhaft wachsen oder schrumpfen, ob er seinem '
-                    'Sparziel näherkommt und wie das Depot dasteht. Ordne ein, statt Zahlen aufzuzählen, die das Panel '
-                    'ohnehin zeigt. Erst 4 bis 6 kurze Sätze, dann bis zu drei Stichpunkte mit „- “, worauf er in den '
-                    'nächsten Monaten achten sollte. Regeln: ehrlich, ohne Vorwürfe. Fahrradteile nicht kommentieren. '
+                    'Sparziel näherkommt und wie das Depot dasteht. Ordne ein, statt nur Zahlen aufzuzählen, die das Panel '
+                    'ohnehin zeigt, und belege deine Punkte mit Zahlen und echten Buchungen als Beispiel. Regeln: ehrlich, ohne Vorwürfe. Fahrradteile nicht kommentieren. '
                     'Einzelne Fast-Food-Besuche nicht als Muster werten. Fleisch fürs Wochenende ist gewollt. Das '
                     'Claude-Abo, die Miete und Einkäufe bei dm sind kein Sparpotenzial. Die Wochenzeitung der Freitag ist '
                     'gekündigt. Getränke kosten wegen der Studentenverbindung mehr als üblich, Essen weniger. '
                     'Bargeldabhebungen sind normale Ausgaben. Zum Depot darfst du Tipps geben, sachlich begründet und '
                     'ohne Kursprognosen.')
-GESAMT_FORMAT = "Antworte nur mit dem Text des Gesamtfazits, ohne JSON und ohne Überschrift."
+GESAMT_FORMAT = ('Antworte nur mit JSON für das Gesamtfazit in dieser Form: {"fazit": "...", "punkte": [{"titel": "...", '
+                 '"art": "hinweis", "text": "...", "beispiele": [{"datum": "2026-11-03", "beschreibung": "REWE Markt"}]}], '
+                 '"achten": ["..."]}. "fazit": 4 bis 6 Sätze. "punkte": 4 bis 6 klar verschiedene Punkte zur Entwicklung, '
+                 'jeder zu einem eigenen Thema, Titel höchstens sechs Wörter, "art" ist "gut", "achtung", "hinweis" oder '
+                 '"spar", "text" 3 bis 6 Sätze mit konkreten Zahlen, "beispiele" 1 bis 3 passende Buchungen aus den '
+                 'auffälligen Buchungen (Datum und Beschreibung genau so) oder leer. "achten": bis zu drei kurze '
+                 'Stichpunkte, worauf er in den nächsten Monaten achten sollte.')
 MAX_ANWEISUNG = 8000
 # Was Enzo im Reiter Analyse ändern kann: Titel, Vorgabe, was die App fest anhängt.
 ANWEISUNGEN = {
@@ -587,17 +670,39 @@ def gesamt_eingabe():
     if fazits:
         teile.append("Die bisherigen Monatsfazits:")
         teile += [f"- {k}: {t[:500]}" for k, t in fazits[-12:]]
+    alle = buch.ausgabezeilen()
+    if alle:
+        teile.append("Auffällige Buchungen (die größten im ganzen Zeitraum; Datum | Beschreibung | Betrag | Kategorie):")
+        teile += [f"- {z['datum']} | {z['beschreibung'][:60]} | {z['gesamt'] / 100:.2f} EUR | "
+                  f"{', '.join(sorted({p['kategorie'].split(':', 1)[-1] for p in z['positionen']}))}"
+                  for z in sorted(alle, key=lambda z: -z["gesamt"])[:40]]
+        haendler = {}
+        for z in alle:
+            h = haendler.setdefault(z["beschreibung"].strip()[:40], [0, 0])
+            h[0] += z["gesamt"]
+            h[1] += 1
+        teile.append("Häufigste Händler (Summe, Anzahl):")
+        teile += [f"- {n}: {v[0] / 100:.2f} EUR, {v[1]}x" for n, v in sorted(haendler.items(), key=lambda x: -x[1][0])[:15]]
     teile += rueckmeldung_zeilen()
     teile += vermoegen_zeilen(budget.stand())
     return "\n".join(teile)
 
 
 def gesamt_erstellen():
-    text = frage(anweisung("gesamt") + "\n\n" + GESAMT_FORMAT, gesamt_eingabe(), max_tokens=8000, denken=True,
-                 timeout=10 * 3600).strip()
-    if not text or text.startswith("{"):
-        raise OSError("KI: Gesamtfazit leer oder unlesbar")
-    json_speichern(GESAMT, {"text": text[:6000], "erstellt": time.strftime("%Y-%m-%d %H:%M")})
+    system, daten = anweisung("gesamt") + "\n\n" + GESAMT_FORMAT, gesamt_eingabe()
+    antwort = frage(system, daten, max_tokens=_platz(system, daten), denken=True, timeout=10 * 3600).strip()
+    try:
+        roh = _json(antwort)
+        aus = {"text": str(roh["fazit"]).strip()[:6000], "punkte": _punkte(roh.get("punkte"), buch.ausgabezeilen()),
+               "achten": [str(a).strip()[:300] for a in roh.get("achten") or [] if str(a).strip()][:3]}
+    except (ValueError, KeyError, TypeError, AttributeError):
+        # Ohne JSON (z. B. eine eigene Anweisung ohne Format): der Text so, wie er kommt.
+        if not antwort or antwort.startswith("{"):
+            raise OSError("KI: Gesamtfazit leer oder unlesbar")
+        aus = {"text": antwort[:6000]}
+    if not aus["text"]:
+        raise OSError("KI: Gesamtfazit leer")
+    json_speichern(GESAMT, {**aus, "erstellt": time.strftime("%Y-%m-%d %H:%M")})
 
 
 # Immer nur ein Bericht gleichzeitig (der Server hat wenig RAM): Schleife und Knopf im Reiter Analyse teilen sich das.
@@ -652,6 +757,10 @@ def bericht_faellig(jetzt):
 
 
 def monatliches():
+    if any(not v.get("eingearbeitet") for v in reaktionen().values()):
+        zustand["bericht"] = "Lokale KI verbessert ihre Anweisung"
+        anweisung_verbessern()
+        zustand["bericht"] = ""
     monat = bericht_faellig(datetime.now())
     if monat and buch.vorhanden():
         json_speichern(ZUSTAND, {**json_laden(ZUSTAND, {}), "bericht_versuch": {"monat": monat, "zeit": time.time()}})
@@ -684,6 +793,86 @@ def schleife():
             zustand["bericht"] = f"Monatsbericht: {ex}"
             print(f"KI (Bericht): {ex}")
         time.sleep(1800)
+
+
+# ---------- Reaktionen auf Berichte: die lokale KI verbessert damit ihre eigene Anweisung ----------
+
+REAKTIONEN = DATA / "reaktionen.json"  # {kennung: {wert, text, zeit, eingearbeitet, aenderung}}
+VERBESSERN = ("Du verbesserst die Anweisung, nach der eine lokale KI Enzos {titel} schreibt. Enzo hat auf Berichte "
+              "reagiert. Bau seine Rückmeldungen so in die Anweisung ein, dass künftige Berichte besser zu ihm passen: "
+              "was ihm gefiel, bleibt oder wird gestärkt, was ihn störte, wird geändert. Behalte alle bestehenden Regeln "
+              "(z. B. was kein Sparpotenzial ist), außer Enzo widerspricht einer ausdrücklich. Schreib die ganze Anweisung "
+              "als zusammenhängenden Text, nicht länger als nötig, höchstens 6000 Zeichen, ohne Antwortformat (das hängt "
+              'die App selbst an). Antworte nur mit JSON: {{"anweisung": "...", "aenderung": "ein Satz, was du geändert hast"}}')
+
+
+def reaktionen():
+    return json_laden(REAKTIONEN, {})
+
+
+def reagieren(kennung, wert, text):
+    """👍/👎 und ein kurzer Text zu einem Bericht der lokalen KI; wert 0 ohne Text nimmt die Reaktion zurück."""
+    kennung, text = str(kennung), str(text or "").strip()
+    if kennung != "gesamt" and not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", kennung):
+        raise BuchFehler("Bericht (JJJJ-MM oder gesamt) angeben")
+    if wert not in (1, -1, 0) or len(text) > 500:
+        raise BuchFehler("Reaktion 1, -1 oder 0 und höchstens 500 Zeichen")
+    with lock:
+        alle = json_laden(REAKTIONEN, {})
+        if wert or text:
+            alle[kennung] = {"wert": wert, "text": text, "zeit": time.strftime("%Y-%m-%d %H:%M:%S"), "eingearbeitet": ""}
+        else:
+            alle.pop(kennung, None)
+        json_speichern(REAKTIONEN, alle)
+    if wert or text:
+        verbessern_anstossen()
+
+
+def anweisung_verbessern():
+    """Arbeitet offene Reaktionen in die Anweisungen ein (je eine Anfrage für Monatsbericht und Gesamtfazit)."""
+    offen = {k: v for k, v in reaktionen().items() if not v.get("eingearbeitet")}
+    for name in ("bericht", "gesamt"):
+        teil = {k: v for k, v in offen.items() if (k == "gesamt") == (name == "gesamt")}
+        if not teil:
+            continue
+        rueck = "\n".join(f"- {'👍' if v['wert'] > 0 else '👎' if v['wert'] < 0 else '•'} zum Bericht {k}: {v.get('text') or 'ohne Text'}"
+                          for k, v in sorted(teil.items()))
+        system = VERBESSERN.format(titel=ANWEISUNGEN[name][0])
+        nutzer = f"Bisherige Anweisung:\n{anweisung(name)}\n\nEnzos Rückmeldungen:\n{rueck}"
+        try:
+            roh = _json(frage(system, nutzer, max_tokens=_platz(system, nutzer, hoechstens=6000), denken=True, timeout=4 * 3600))
+            neu, aenderung = str(roh.get("anweisung") or "").strip(), str(roh.get("aenderung") or "").strip()[:400]
+        except (ValueError, AttributeError):
+            raise OSError("KI: verbesserte Anweisung nicht lesbar")
+        if len(neu) < 200 or len(neu) > MAX_ANWEISUNG:
+            raise OSError("KI: verbesserte Anweisung unbrauchbar")
+        anweisung_speichern(name, neu)
+        with lock:
+            alle = json_laden(REAKTIONEN, {})
+            for k, v in teil.items():
+                if k in alle and alle[k].get("zeit") == v.get("zeit"):  # inzwischen geänderte kommen beim nächsten Mal
+                    alle[k].update(eingearbeitet=time.strftime("%Y-%m-%d %H:%M"), aenderung=aenderung)
+            json_speichern(REAKTIONEN, alle)
+        print(f"Anweisung {name} nach Rückmeldung verbessert")
+
+
+def verbessern_anstossen():
+    if not an():
+        return
+
+    def lauf():
+        if not _auftrag.acquire(blocking=False):
+            return  # läuft schon etwas: dann übernimmt es die Schleife später
+        try:
+            zustand["bericht"] = "Lokale KI verbessert ihre Anweisung"
+            anweisung_verbessern()
+            zustand["bericht"] = ""
+        except (OSError, BuchFehler) as ex:
+            zustand["bericht"] = f"Anweisung verbessern: {ex}"
+            print(f"KI (Anweisung): {ex}")
+        finally:
+            _auftrag.release()
+    threading.Thread(target=lauf, daemon=True).start()
 
 
 def status():
