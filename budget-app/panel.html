@@ -92,6 +92,23 @@
   @media (max-width: 600px) { .position { grid-template-columns: 1fr 1fr; } }
   .aktionen { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
   .fazit { white-space: pre-wrap; max-width: 72ch; margin: 0; }
+  /* Berichte der lokalen KI: ausgearbeitete Punkte als Karten, Farbe und Zeichen je Art (Enzo 1.12.) */
+  .punkte { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; margin-top: 14px; }
+  .punkt { background: var(--feld); border-left: 4px solid var(--farbe); border-radius: 10px; padding: 12px 14px; }
+  .punkt-kopf { display: flex; gap: 10px; align-items: center; margin-bottom: 6px; }
+  .punkt-zeichen { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700;
+    color: var(--farbe); background: color-mix(in srgb, var(--farbe) 18%, transparent); }
+  .punkt-art { display: block; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--farbe); }
+  .punkt h3 { margin: 0; font-size: 1rem; }
+  .punkt p { margin: 0; line-height: 1.5; }
+  .beispiele { width: 100%; margin-top: 10px; font-size: 0.85rem; border-top: 1px solid var(--line); }
+  .beispiele td { padding: 5px 4px 0; vertical-align: top; }
+  .beispiele .zahl { color: var(--danger); }
+  .rezept { margin: 14px 0 0; padding: 10px 14px; border-radius: 10px; background: color-mix(in srgb, var(--plus) 12%, transparent); }
+  .achten { margin: 14px 0 0; padding-left: 20px; } .achten li { margin: 4px 0; }
+  .reaktion { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .reaktion input { flex: 1 1 220px; }
+  .reaktion .gedaempft { flex-basis: 100%; margin: 0; }
   #aZeitraum { width: auto; }
   .anweisung + .anweisung { margin-top: 10px; }
   .anweisung summary { cursor: pointer; }
@@ -1335,17 +1352,21 @@ const analyseLaden = sicher(async () => {
   $("#aTitel").textContent = gesamt ? `Gesamtfazit seit ${mName(a.monate[a.monate.length - 1])}` : `Fazit ${mName(aZeitraum)}`;
   $("#aStatus").textContent = a.status || (a.ki ? "" : "Ohne lokale KI stehen hier nur die Berichte von Claude.");
   // Blöcke: Gesamtfazit bzw. Bericht von Claude, lokale KI, Depot, Sparvorschläge.
+  // Bei der lokalen KI: Fazit, ausgearbeitete Punkte mit Beispielen und darunter 👍/👎 mit kurzem Text.
   const bloecke = [];
-  if (gesamt && a.gesamt && a.gesamt.text) bloecke.push(["Gesamtfazit", a.gesamt.text, `Lokale KI, ${zeitpunkt(a.gesamt.erstellt)}`]);
+  const lokalHtml = (b, extra = "") => (b.punkte && b.punkte.length ? punkteHtml(b.punkte) : "") + extra + reaktionHtml(a.reaktion);
+  if (gesamt && a.gesamt && a.gesamt.text) bloecke.push(["Gesamtfazit", a.gesamt.text, `Lokale KI, ${zeitpunkt(a.gesamt.erstellt)}`,
+    lokalHtml(a.gesamt, a.gesamt.achten && a.gesamt.achten.length ? `<h3 style="margin:16px 0 0">Darauf achten</h3><ul class="achten">${a.gesamt.achten.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "")]);
   if (!gesamt) {
     const m = a.monat;
     if (m.claude.text) bloecke.push(["Bericht von Claude", m.claude.text, zeitpunkt(m.claude.erstellt)]);
-    if (m.lokal.text) bloecke.push(["Lokale KI", m.lokal.text, zeitpunkt(m.lokal.erstellt)]);
+    if (m.lokal.text) bloecke.push(["Lokale KI", m.lokal.text, zeitpunkt(m.lokal.erstellt),
+      lokalHtml(m.lokal, m.lokal.rezept ? `<p class="rezept">🥕 <b>Rezepttipp:</b> ${esc(m.lokal.rezept)}</p>` : "")]);
     if (m.lokal.depot) bloecke.push(["Depot & Nachrichten", m.lokal.depot, "Suchergebnisse können ungenau sein."]);
     if (m.vorschlaege.length) bloecke.push(["Sparvorschläge", m.vorschlaege.map((v) => `• ${v.titel}: ${eur(v.betrag)} pro Monat`).join("\n"), "👍/👎 dazu in der Übersicht beim Sparpotenzial."]);
   }
-  $("#aBloecke").innerHTML = bloecke.length
-    ? bloecke.map(([t, x, q]) => `<section class="card"><h2>${esc(t)}</h2><p class="fazit">${esc(x)}</p>${q ? `<p class="gedaempft" style="margin:6px 0 0">${esc(q)}</p>` : ""}</section>`).join("")
+  if (!$("#aBloecke").contains(document.activeElement)) $("#aBloecke").innerHTML = bloecke.length
+    ? bloecke.map(([t, x, q, mehr]) => `<section class="card"><h2>${esc(t)}</h2><p class="fazit">${esc(x)}</p>${q ? `<p class="gedaempft" style="margin:6px 0 0">${esc(q)}</p>` : ""}${mehr || ""}</section>`).join("")
     : `<section class="card"><p class="gedaempft" style="margin:0">${gesamt ? "Noch kein Gesamtfazit. Es entsteht nach jedem Monatsbericht der lokalen KI, oder oben von Hand." : "Für diesen Monat gibt es noch keinen Bericht."}</p></section>`;
   $("#aNeuBox").hidden = !a.ki;
   $("#aNeu").textContent = gesamt ? "Gesamtfazit neu schreiben" : "Monatsbericht neu schreiben (danach Gesamtfazit)";
@@ -1353,7 +1374,7 @@ const analyseLaden = sicher(async () => {
   $("#aNeu").title = a.laeuft ? "Die lokale KI schreibt gerade, das kann Stunden dauern." : "";
   $("#aAnweisungenKarte").hidden = !a.ki;
   $("#hinweiseKarte").hidden = !a.ki;
-  // Nicht neu aufbauen, während Enzo tippt.
+  // Nicht neu aufbauen, während Enzo tippt (Anweisungen und Reaktion).
   if (a.ki && !$("#aAnweisungen").contains(document.activeElement)) {
     if (document.activeElement !== $("#kiHinweise")) $("#kiHinweise").value = a.hinweise || "";
     const offen = new Set($$("#aAnweisungen details[open]").map((d) => d.dataset.name));
@@ -1368,6 +1389,47 @@ const analyseLaden = sicher(async () => {
   clearTimeout(aUhr);
   if (a.laeuft) aUhr = setTimeout(() => { if (!$('[data-seite="analyse"]').hidden) analyseLaden(); }, 30000);
 });
+const PUNKT_ARTEN = { gut: ["✓", "Läuft gut", "var(--plus)"], achtung: ["!", "Achtung", "var(--warn)"],
+  hinweis: ["i", "Einordnung", "var(--blau)"], spar: ["€", "Sparchance", "var(--accent)"] };
+function punkteHtml(punkte) {
+  return `<div class="punkte">` + punkte.map((p) => {
+    const [zeichen, name, farbe] = PUNKT_ARTEN[p.art] || PUNKT_ARTEN.hinweis;
+    return `<article class="punkt" style="--farbe:${farbe}">
+      <div class="punkt-kopf"><span class="punkt-zeichen" aria-hidden="true">${zeichen}</span><div><span class="punkt-art">${name}</span><h3>${esc(p.titel)}</h3></div></div>
+      <p>${esc(p.text)}</p>`
+      + (p.beispiele && p.beispiele.length ? `<table class="beispiele">${p.beispiele.map((b) => `<tr><td class="gedaempft">${dmy(b.datum).slice(0, 6)}</td>
+          <td>${esc(b.beschreibung)}${b.kategorie ? `<div class="gedaempft">${esc(b.kategorie)}</div>` : ""}</td><td class="zahl">−${eur(Math.abs(b.betrag))}</td></tr>`).join("")}</table>` : "")
+      + `</article>`;
+  }).join("") + `</div>`;
+}
+function reaktionHtml(r) {
+  const wert = r ? r.wert : 0;
+  const stand = !r ? "Deine Rückmeldung baut die lokale KI selbst in ihre Anweisung ein (siehe unten „Anweisungen“)."
+    : r.eingearbeitet ? `Eingearbeitet am ${zeitpunkt(r.eingearbeitet)}${r.aenderung ? `: ${r.aenderung}` : ""}`
+    : "Danke! Die lokale KI arbeitet das in ihre Anweisung ein, sobald sie frei ist.";
+  return `<form class="reaktion" data-reaktion>
+    <button type="button" class="klein" data-wert="1" aria-pressed="${wert === 1}" title="Guter Bericht">👍</button>
+    <button type="button" class="klein" data-wert="-1" aria-pressed="${wert === -1}" title="Passt nicht">👎</button>
+    <input name="text" maxlength="500" placeholder="Kurz: was war gut, was fehlt?" value="${esc(r ? r.text : "")}" aria-label="Rückmeldung zum Bericht">
+    <button class="klein primaer">Senden</button>
+    <p class="gedaempft">${esc(stand)}</p></form>`;
+}
+$("#aBloecke").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-reaktion] button[data-wert]");
+  if (!b) return;
+  const an = b.getAttribute("aria-pressed") !== "true";
+  for (const x of b.parentElement.querySelectorAll("button[data-wert]")) x.setAttribute("aria-pressed", String(an && x === b));
+});
+$("#aBloecke").addEventListener("submit", sicher(async (e) => {
+  const f = e.target.closest("[data-reaktion]");
+  if (!f) return;
+  e.preventDefault();
+  const gedrueckt = f.querySelector("button[data-wert][aria-pressed='true']");
+  await api("api/analyse/reaktion", json("POST", { kennung: aZeitraum, wert: gedrueckt ? +gedrueckt.dataset.wert : 0, text: f.text.value.trim() }));
+  toast("Danke! Die lokale KI baut das in ihre Anweisung ein.");
+  document.activeElement.blur();
+  await analyseLaden();
+}));
 $("#aZeitraum").onchange = (e) => { aZeitraum = e.target.value; analyseLaden(); };
 $("#aNeu").onclick = sicher(async () => {
   await api("api/analyse/neu", json("POST", { ziel: aZeitraum }));
