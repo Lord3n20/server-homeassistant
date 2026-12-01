@@ -7,13 +7,13 @@
 <style>
   :root {
     --bg: #f4f5f7; --card: #fff; --feld: #f4f5f7; --text: #1c1f23; --muted: #69707a; --line: #dfe2e6;
-    --accent: #2a78d6; --vor: #b3bdb8; --danger: #c5362a; --gut: #1d7a4c; --plus: #1d7a4c; --eigen: #6b7075;
+    --accent: #2a78d6; --vor: #b3bdb8; --danger: #c5362a; --gut: #1d7a4c; --plus: #1d7a4c; --eigen: #6b7075; --warn: #a87700;
     --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100;
     color-scheme: light dark;
   }
   @media (prefers-color-scheme: dark) {
     :root { --bg: #0a0a0b; --card: #141416; --feld: #1c1c1f; --text: #f2f2f3; --muted: #8b8b92; --line: #232327;
-      --accent: #3987e5; --vor: #4a4f55; --danger: #f0524a; --gut: #2fc27a; --plus: #2fc27a; --eigen: #c4c7cb;
+      --accent: #3987e5; --vor: #4a4f55; --danger: #f0524a; --gut: #2fc27a; --plus: #2fc27a; --eigen: #c4c7cb; --warn: #e5b400;
       --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; }
   }
   * { box-sizing: border-box; }
@@ -144,7 +144,7 @@
     --bg: var(--c-bg); --card: var(--c-card); --feld: color-mix(in srgb, var(--c-card) 88%, var(--c-akzent));
     --text: var(--c-text); --line: color-mix(in srgb, var(--c-akzent) 22%, var(--c-bg));
     --muted: color-mix(in srgb, var(--c-text) 50%, var(--line));
-    --accent: var(--c-akzent); --vor: color-mix(in srgb, var(--c-akzent) 37%, var(--c-bg)); --danger: var(--c-krit); --gut: var(--c-akzent); --plus: #39d98a; --eigen: #c4c7cb;
+    --accent: var(--c-akzent); --vor: color-mix(in srgb, var(--c-akzent) 37%, var(--c-bg)); --danger: var(--c-krit); --gut: var(--c-akzent); --plus: #39d98a; --eigen: #c4c7cb; --warn: var(--c-kontrast);
     --s1: var(--c-akzent); --s2: var(--c-kontrast); --s3: color-mix(in srgb, var(--c-akzent) 60%, #000);
     --s4: color-mix(in srgb, var(--c-akzent) 50%, #fff);
     --glow: color-mix(in srgb, var(--c-akzent) 28%, transparent);
@@ -174,12 +174,13 @@
   .card .kachel { background: var(--feld); border-color: transparent; }
   .kachel span { font-size: 0.75rem; }
   .kachel b { letter-spacing: -0.01em; }
-  .kachel .auf { color: var(--danger); } .kachel .ab { color: var(--gut); }
+  /* Ampel (Enzo 1.12.): rot schlecht, gelb grenzwertig, grün gut */
+  .kachel .auf { color: var(--danger); } .kachel .mitte { color: var(--warn); } .kachel .ab { color: var(--plus); }
   .reiter { border-bottom: 0; gap: 2px; }
   .reiter button { font-weight: 600; color: var(--muted); border-bottom: 0; padding: 6px 10px; border-radius: 6px; }
   .reiter button:hover { color: var(--text); }
   .reiter button[aria-selected="true"] { color: var(--text); background: var(--feld); }
-  .kat .zahl.auf { color: var(--danger); } .kat .zahl.ab { color: var(--gut); }
+  .kat .zahl.auf { color: var(--danger); } .kat .zahl.mitte { color: var(--warn); } .kat .zahl.ab { color: var(--plus); }
   .kat .zahl small { font-size: 0.7rem; margin-right: 4px; }
   select { background: var(--feld); border-color: var(--line); }
   @media (min-width: 900px) {
@@ -546,7 +547,7 @@ async function ladeAlles({ formulare = true } = {}) {
   const kachel = (n, b) => {
     const nurKarte = b.karte !== null && b.frei === 0 && !b.extra.size;
     if (nurKarte) return `<div class="kachel" title="Was auf der Karte offen ist. Die Rechnung immer ganz zahlen, sonst fallen Zinsen an."><span>${esc(n)}</span><b class="${b.karte < 0 ? "auf" : ""}">${esc(eur(b.karte))}</b><span>${b.karte < 0 ? "offen auf der Karte" : "nichts offen"}</span></div>`;
-    return `<div class="kachel"><span>${esc(n)}</span><b>${esc(eur(b.frei + (b.karte || 0)))}</b>`
+    return `<div class="kachel"><span>${esc(n)}</span><b class="${b.frei + (b.karte || 0) < 0 ? "auf" : ""}">${esc(eur(b.frei + (b.karte || 0)))}</b>`
       + (b.karte ? `<span>davon Karte offen: ${esc(eur(b.karte))}</span>` : "")
       + (b.extra.size ? `<span>inkl. ${esc([...b.extra].join(", "))}: ${esc(eur(b.alles))}</span>` : "") + `</div>`;
   };
@@ -572,6 +573,18 @@ function zeichneZiel(s) {
     <div class="gedaempft">${s.konten.some((k) => k.aktuell) ? "Das Depot zählt mit aktuellen Kursen, soweit eingetragen." : "Das Depot zählt mit dem zuletzt gebuchten Wert."}</div>`;
 }
 
+// Ampel für Ausgaben gegen den Ø (Enzo 1.12.): rot über, grün unter dem Ø (je ab 10 % und 1 € Abstand), gelb dazwischen.
+// Im laufenden Monat zählt der anteilige Ø bis heute: rot erst über dem vollen Ø, gelb über dem anteiligen, sonst grün.
+function ampel(ist, schnitt, laeuft) {
+  if (laeuft) {
+    const t = new Date(), anteil = t.getDate() / new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
+    return ist > schnitt * 1.1 && ist - schnitt >= 100 ? "auf" : ist > schnitt * anteil * 1.1 && ist - schnitt * anteil >= 100 ? "mitte" : "ab";
+  }
+  if (ist > schnitt * 1.1 && ist - schnitt >= 100) return "auf";
+  if (ist < schnitt * 0.9 && schnitt - ist >= 100) return "ab";
+  return "mitte";
+}
+
 async function ladeMonat() {
   const [d, b] = await Promise.all([api(`api/monat?m=${aktMonat}`), api(`api/bericht?k=${aktMonat}`)]);
   mAktuell = d;
@@ -582,10 +595,15 @@ async function ladeMonat() {
   const sm = d.schnitt_monate, mit = sm.length > 0;
   const schnittText = mit ? `Ø ${eur(d.ausgaben_schnitt)} pro Monat` : "";
   const diff = b.gesamt - b.vergleich;
-  const kacheln = [["Einnahmen", eur(d.einnahmen)], ["Ausgaben", eur(d.ausgaben), schnittText],
+  const laeuft = d.monat === heute().slice(0, 7);
+  // Ampel für Übrig und Sparquote: rot unter 0, gelb unter 10 % der Einnahmen, sonst grün.
+  const quoteAmpel = rest < 0 ? "auf" : d.einnahmen > 0 && rest < d.einnahmen * 0.1 ? "mitte" : "ab";
+  const vergleichAmpel = !b.vergleich ? "" : diff > Math.abs(b.vergleich) * 0.1 ? "auf" : diff < -Math.abs(b.vergleich) * 0.1 ? "ab" : "mitte";
+  const kacheln = [["Einnahmen", eur(d.einnahmen)], ["Ausgaben", eur(d.ausgaben), schnittText, mit && !gesamt ? ampel(d.ausgaben, d.ausgaben_schnitt, laeuft) : ""],
     gesamt ? ["Ø Ausgaben pro Monat", mit ? eur(d.ausgaben_schnitt) : "–", `${sm.length} volle Monate`]
-      : [`Zu ${mName(b.vergleich_titel).split(" ")[0]}`, b.vergleich ? `${diff > 0 ? "+" : ""}${eur(diff)}` : "–", "", diff > 0 ? "auf" : "ab"],
-    ["Übrig", eur(rest), "", rest < 0 ? "auf" : "ab"], ["Ins Depot", eur(b.ins_depot), "zählt als gespart", b.ins_depot > 0 ? "ab" : ""], ["Sparquote", quote]];
+      : [`Zu ${mName(b.vergleich_titel).split(" ")[0]}`, b.vergleich ? `${diff > 0 ? "+" : ""}${eur(diff)}` : "–", "", vergleichAmpel],
+    ["Übrig", eur(rest), "", quoteAmpel], ["Ins Depot", eur(b.ins_depot), "zählt als gespart", b.ins_depot > 0 ? "ab" : "mitte"],
+    ["Sparquote", quote, "", d.einnahmen > 0 ? quoteAmpel : ""]];
   $("#kacheln").innerHTML = kacheln.map(([l, v, unten, farbe]) => `<div class="kachel"><span>${esc(l)}</span><b class="${farbe || ""}">${esc(v)}</b>${unten ? `<span>${esc(unten)}</span>` : ""}</div>`).join("");
   // Vergleich: Durchschnitt je Monat über die ganze bisherige Messzeit ohne diesen und ohne den laufenden Monat.
   // In der Gesamtansicht steht links die Summe, rechts der Ø pro vollem Monat (ohne Vergleichsbalken).
@@ -595,13 +613,11 @@ async function ladeMonat() {
   $("#legende").innerHTML = (gesamt ? `<span><i style="background:var(--accent)"></i>Summe seit ${esc(mName(d.von))}</span>` : `<span><i style="background:var(--accent)"></i>${mName(d.monat)}</span>`)
     + (mit ? `<span><i style="background:${balken ? "var(--vor)" : "transparent"}"></i>Ø pro Monat (${esc(spanne)}${!gesamt && sm.length > 1 && sm.length < monateZwischen(sm[0], sm[sm.length - 1]) ? `, ohne ${esc(mName(d.monat))}` : ""})</span>` : "<span>Noch kein Vergleich: erst ein Monat gemessen.</span>");
   const max = Math.max(1, ...d.kategorien.flatMap((k) => balken ? [k.betrag, k.schnitt] : [k.betrag]));
-  // Rot über, grün unter dem Durchschnitt (ab 10 % und 1 € Abstand); im laufenden Monat nur rot, der Rest kommt ja noch.
-  const laeuft = d.monat === heute().slice(0, 7);
-  const abw = (k) => !balken || Math.abs(k.betrag - k.schnitt) < 100 ? "" : k.betrag > k.schnitt * 1.1 ? "auf" : !laeuft && k.betrag < k.schnitt * 0.9 ? "ab" : "";
+  const abw = (k) => balken ? ampel(k.betrag, k.schnitt, laeuft) : "";
   $("#kategorien").innerHTML = d.kategorien.map((k) => `<div class="kat" title="${esc(kurz(k.pfad))}: ${eur(k.betrag)}${mit ? `, Ø ${eur(k.schnitt)}` : ""}">
       <span>${esc(kurz(k.pfad))}</span>
       <div class="balken"><div class="b" style="width:${Math.max(0, k.betrag) / max * 100}%"></div>${balken ? `<div class="v" style="width:${Math.max(0, k.schnitt) / max * 100}%"></div>` : ""}</div>
-      <span class="zahl ${abw(k)}">${abw(k) ? `<small>${abw(k) === "auf" ? "▲" : "▼"}</small>` : ""}${eur(k.betrag)}</span><span class="zahl schnitt">${mit ? `Ø ${eur(k.schnitt)}` : ""}</span></div>`).join("")
+      <span class="zahl ${abw(k)}">${abw(k) === "auf" || abw(k) === "ab" ? `<small>${abw(k) === "auf" ? "▲" : "▼"}</small>` : ""}${eur(k.betrag)}</span><span class="zahl schnitt">${mit ? `Ø ${eur(k.schnitt)}` : ""}</span></div>`).join("")
     + (d.kategorien.length && mit ? `<div class="kat"><span><b>Zusammen</b></span><span></span><span class="zahl"><b>${eur(d.ausgaben)}</b></span><span class="zahl schnitt">Ø ${eur(d.ausgaben_schnitt)}</span></div>` : "")
     || '<p class="gedaempft">Noch keine Ausgaben in diesem Zeitraum.</p>';
   berichtZeichnen(b);
@@ -988,16 +1004,17 @@ function feldkarteZeichnen(m, b) {
   const posten = m.kategorien.filter((k) => k.betrag > 0).map((k) => ({ ...k, wert: k.betrag })).sort((a, b) => b.wert - a.wert);
   const summe = posten.reduce((a, p) => a + p.wert, 0);
   legende("#bKarteLegende", gesamt ? [["Fläche = Anteil an allen Ausgaben", "var(--accent)"]]
-    : vergleich ? [["über Ø", "var(--danger)"], ...(laeuft ? [] : [["unter Ø", "var(--gut)"]]), ["etwa wie Ø", "var(--feld)"]] : []);
+    : vergleich ? [["über Ø", "var(--danger)"], ["etwa wie Ø", "var(--warn)"], [laeuft ? "im Rahmen" : "unter Ø", "var(--plus)"]] : []);
   if (!summe) { box.innerHTML = '<p class="gedaempft">Keine Ausgaben in diesem Zeitraum.</p>'; return; }
   const W = box.clientWidth || 400, H = box.clientHeight || 320;
   const farbe = (k) => {
     if (gesamt) return `color-mix(in srgb, var(--accent) ${Math.round(25 + 50 * k.wert / posten[0].wert)}%, var(--card))`;
-    if (!vergleich || !k.schnitt || Math.abs(k.betrag - k.schnitt) < 100) return "var(--feld)";
-    const r = (k.betrag - k.schnitt) / k.schnitt;
-    if (r > 0.1) return `color-mix(in srgb, var(--danger) ${Math.round(30 + 50 * Math.min(1, r))}%, var(--card))`;
-    if (r < -0.1 && !laeuft) return `color-mix(in srgb, var(--gut) ${Math.round(30 + 50 * Math.min(1, -r))}%, var(--card))`;
-    return "var(--feld)";
+    if (!vergleich) return "var(--feld)";
+    // Ampel wie bei den Kategorien; je weiter weg vom Ø, desto kräftiger.
+    const a = ampel(k.betrag, k.schnitt, laeuft), r = k.schnitt ? Math.min(1, Math.abs(k.betrag - k.schnitt) / k.schnitt) : 1;
+    if (a === "auf") return `color-mix(in srgb, var(--danger) ${Math.round(30 + 50 * r)}%, var(--card))`;
+    if (a === "ab") return `color-mix(in srgb, var(--plus) ${Math.round(30 + 50 * (laeuft ? 0.3 : r))}%, var(--card))`;
+    return "color-mix(in srgb, var(--warn) 35%, var(--card))";
   };
   for (const f of quadrate(posten, 0, 0, W, H)) {
     const el = document.createElement("div");
