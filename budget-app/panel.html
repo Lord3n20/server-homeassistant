@@ -7,13 +7,13 @@
 <style>
   :root {
     --bg: #f4f5f7; --card: #fff; --feld: #f4f5f7; --text: #1c1f23; --muted: #69707a; --line: #dfe2e6;
-    --accent: #2a78d6; --vor: #b3bdb8; --danger: #c5362a; --gut: #1d7a4c; --plus: #1d7a4c; --eigen: #6b7075; --warn: #a87700;
+    --accent: #2a78d6; --vor: #b3bdb8; --danger: #c5362a; --gut: #1d7a4c; --plus: #1d7a4c; --eigen: #6b7075; --warn: #a87700; --blau: #2a6fd6;
     --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100;
     color-scheme: light dark;
   }
   @media (prefers-color-scheme: dark) {
     :root { --bg: #0a0a0b; --card: #141416; --feld: #1c1c1f; --text: #f2f2f3; --muted: #8b8b92; --line: #232327;
-      --accent: #3987e5; --vor: #4a4f55; --danger: #f0524a; --gut: #2fc27a; --plus: #2fc27a; --eigen: #c4c7cb; --warn: #e5b400;
+      --accent: #3987e5; --vor: #4a4f55; --danger: #f0524a; --gut: #2fc27a; --plus: #2fc27a; --eigen: #c4c7cb; --warn: #e5b400; --blau: #4d8dff;
       --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; }
   }
   * { box-sizing: border-box; }
@@ -144,7 +144,7 @@
     --bg: var(--c-bg); --card: var(--c-card); --feld: color-mix(in srgb, var(--c-card) 88%, var(--c-akzent));
     --text: var(--c-text); --line: color-mix(in srgb, var(--c-akzent) 22%, var(--c-bg));
     --muted: color-mix(in srgb, var(--c-text) 50%, var(--line));
-    --accent: var(--c-akzent); --vor: color-mix(in srgb, var(--c-akzent) 37%, var(--c-bg)); --danger: var(--c-krit); --gut: var(--c-akzent); --plus: #39d98a; --eigen: #c4c7cb; --warn: var(--c-kontrast);
+    --accent: var(--c-akzent); --vor: color-mix(in srgb, var(--c-akzent) 37%, var(--c-bg)); --danger: var(--c-krit); --gut: var(--c-akzent); --plus: #39d98a; --eigen: #c4c7cb; --warn: var(--c-kontrast); --blau: #4d8dff;
     --s1: var(--c-akzent); --s2: var(--c-kontrast); --s3: color-mix(in srgb, var(--c-akzent) 60%, #000);
     --s4: color-mix(in srgb, var(--c-akzent) 50%, #fff);
     --glow: color-mix(in srgb, var(--c-akzent) 28%, transparent);
@@ -175,12 +175,12 @@
   .kachel span { font-size: 0.75rem; }
   .kachel b { letter-spacing: -0.01em; }
   /* Ampel (Enzo 1.12.): rot schlecht, gelb grenzwertig, grün gut */
-  .kachel .auf { color: var(--danger); } .kachel .mitte { color: var(--warn); } .kachel .ab { color: var(--plus); }
+  .kachel .auf { color: var(--danger); } .kachel .mitte { color: var(--warn); } .kachel .unter { color: var(--blau); } .kachel .ab { color: var(--plus); }
   .reiter { border-bottom: 0; gap: 2px; }
   .reiter button { font-weight: 600; color: var(--muted); border-bottom: 0; padding: 6px 10px; border-radius: 6px; }
   .reiter button:hover { color: var(--text); }
   .reiter button[aria-selected="true"] { color: var(--text); background: var(--feld); }
-  .kat .zahl.auf { color: var(--danger); } .kat .zahl.mitte { color: var(--warn); } .kat .zahl.ab { color: var(--plus); }
+  .kat .zahl.auf { color: var(--danger); } .kat .zahl.mitte { color: var(--warn); } .kat .zahl.unter { color: var(--blau); } .kat .zahl.ab { color: var(--plus); }
   .kat .zahl small { font-size: 0.7rem; margin-right: 4px; }
   select { background: var(--feld); border-color: var(--line); }
   @media (min-width: 900px) {
@@ -573,16 +573,19 @@ function zeichneZiel(s) {
     <div class="gedaempft">${s.konten.some((k) => k.aktuell) ? "Das Depot zählt mit aktuellen Kursen, soweit eingetragen." : "Das Depot zählt mit dem zuletzt gebuchten Wert."}</div>`;
 }
 
-// Ampel für Ausgaben gegen den Ø (Enzo 1.12.): rot über, grün unter dem Ø (je ab 10 % und 1 € Abstand), gelb dazwischen.
-// Im laufenden Monat zählt der anteilige Ø bis heute: rot erst über dem vollen Ø, gelb über dem anteiligen, sonst grün.
+// Ampel gegen den Ø (Enzo 1.12.): rot über +10 %, gelb Ø bis +10 %, blau Ø bis −10 %, grün unter −10 %
+// (rot und grün erst ab 1 € Abstand). Im laufenden Monat zählt der anteilige Ø bis heute; rot aber erst
+// über dem vollen Ø, sonst wäre am Monatsanfang alles rot.
 function ampel(ist, schnitt, laeuft) {
+  let ref = schnitt;
   if (laeuft) {
-    const t = new Date(), anteil = t.getDate() / new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
-    return ist > schnitt * 1.1 && ist - schnitt >= 100 ? "auf" : ist > schnitt * anteil * 1.1 && ist - schnitt * anteil >= 100 ? "mitte" : "ab";
-  }
-  if (ist > schnitt * 1.1 && ist - schnitt >= 100) return "auf";
-  if (ist < schnitt * 0.9 && schnitt - ist >= 100) return "ab";
-  return "mitte";
+    const t = new Date();
+    ref = schnitt * t.getDate() / new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
+    if (ist > schnitt * 1.1 && ist - schnitt >= 100) return "auf";
+  } else if (ist > ref * 1.1 && ist - ref >= 100) return "auf";
+  if (ist > ref) return "mitte";
+  if (ist < ref * 0.9 && ref - ist >= 100) return "ab";
+  return "unter";
 }
 
 async function ladeMonat() {
@@ -598,7 +601,7 @@ async function ladeMonat() {
   const laeuft = d.monat === heute().slice(0, 7);
   // Ampel für Übrig und Sparquote: rot unter 0, gelb unter 10 % der Einnahmen, sonst grün.
   const quoteAmpel = rest < 0 ? "auf" : d.einnahmen > 0 && rest < d.einnahmen * 0.1 ? "mitte" : "ab";
-  const vergleichAmpel = !b.vergleich ? "" : diff > Math.abs(b.vergleich) * 0.1 ? "auf" : diff < -Math.abs(b.vergleich) * 0.1 ? "ab" : "mitte";
+  const vergleichAmpel = !b.vergleich ? "" : ampel(b.gesamt, b.vergleich, false);
   const kacheln = [["Einnahmen", eur(d.einnahmen)], ["Ausgaben", eur(d.ausgaben), schnittText, mit && !gesamt ? ampel(d.ausgaben, d.ausgaben_schnitt, laeuft) : ""],
     gesamt ? ["Ø Ausgaben pro Monat", mit ? eur(d.ausgaben_schnitt) : "–", `${sm.length} volle Monate`]
       : [`Zu ${mName(b.vergleich_titel).split(" ")[0]}`, b.vergleich ? `${diff > 0 ? "+" : ""}${eur(diff)}` : "–", "", vergleichAmpel],
@@ -1004,7 +1007,7 @@ function feldkarteZeichnen(m, b) {
   const posten = m.kategorien.filter((k) => k.betrag > 0).map((k) => ({ ...k, wert: k.betrag })).sort((a, b) => b.wert - a.wert);
   const summe = posten.reduce((a, p) => a + p.wert, 0);
   legende("#bKarteLegende", gesamt ? [["Fläche = Anteil an allen Ausgaben", "var(--accent)"]]
-    : vergleich ? [["über Ø", "var(--danger)"], ["etwa wie Ø", "var(--warn)"], [laeuft ? "im Rahmen" : "unter Ø", "var(--plus)"]] : []);
+    : vergleich ? [["über Ø +10 %", "var(--danger)"], ["Ø bis +10 %", "var(--warn)"], ["Ø bis −10 %", "var(--blau)"], ["unter Ø −10 %", "var(--plus)"]] : []);
   if (!summe) { box.innerHTML = '<p class="gedaempft">Keine Ausgaben in diesem Zeitraum.</p>'; return; }
   const W = box.clientWidth || 400, H = box.clientHeight || 320;
   const farbe = (k) => {
@@ -1014,7 +1017,7 @@ function feldkarteZeichnen(m, b) {
     const a = ampel(k.betrag, k.schnitt, laeuft), r = k.schnitt ? Math.min(1, Math.abs(k.betrag - k.schnitt) / k.schnitt) : 1;
     if (a === "auf") return `color-mix(in srgb, var(--danger) ${Math.round(30 + 50 * r)}%, var(--card))`;
     if (a === "ab") return `color-mix(in srgb, var(--plus) ${Math.round(30 + 50 * (laeuft ? 0.3 : r))}%, var(--card))`;
-    return "color-mix(in srgb, var(--warn) 35%, var(--card))";
+    return `color-mix(in srgb, var(${a === "unter" ? "--blau" : "--warn"}) 35%, var(--card))`;
   };
   for (const f of quadrate(posten, 0, 0, W, H)) {
     const el = document.createElement("div");
