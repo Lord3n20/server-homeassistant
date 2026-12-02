@@ -8,7 +8,7 @@ Textformat. Damit das vertretbar bleibt:
 
 - Das Home-Assistant-Token verlässt die App nie (sie nutzt intern den Supervisor-Zugang).
 - Das Handy braucht nur einen eigenen Schlüssel. Wer ihn abfängt, kann höchstens die Einträge
-  in `ITEMS` (oben in `bridge.py`) lesen und genau die dort vorgesehenen Aktionen auslösen.
+  unter `eintraege` (Konfiguration) lesen und genau die dort vorgesehenen Aktionen auslösen.
 - Nach mehr als 5 falschen Schlüsseln pro Minute wird jede weitere Anfrage 5 s verzögert.
 
 ## Einrichtung
@@ -41,6 +41,15 @@ Arten: `H` Überschrift, `R` nur lesen, `G` lesen mit Verlauf, `T` Schalter, `S`
 
 ## Einträge ändern
 
-`ITEMS` in `bridge.py` anpassen, `version` in `config.yaml` erhöhen, App neu bauen.
+In der Konfiguration unter `eintraege`: `art` (siehe oben), `entitaet` (außer bei `H`) und `name` (bei `H` Pflicht, sonst
+freiwillig). `radio_automationen`: was der Knopf `B` auslöst. Danach die App neu starten. Beispiel:
+
+```yaml
+eintraege:
+  - art: H
+    name: Zimmer
+  - art: L
+    entitaet: light.beispiel
+```
 
 The phone side of this bridge is in [`nokia-s40-apps/`](../nokia-s40-apps).

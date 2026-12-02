@@ -2,7 +2,7 @@
 
 The phone cannot talk TLS 1.2 to Home Assistant, so this app speaks plain
 HTTP with a tab-separated text format and its own key. It only exposes the
-entities and actions listed in ITEMS; the Home Assistant token never leaves
+entities and actions listed in the app options; the Home Assistant token never leaves
 the app (inside HA it uses the Supervisor token).
 """
 import hmac
@@ -21,35 +21,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 # kind, entity_id, display name (None = friendly_name from HA)
 #   H heading, R read-only, G read-only with 24 h graph, T toggle,
 #   S select, L dimmable light, B button (radio), M media player, W weather
-ITEMS = [
-    ("H", None, "Status"),
-    ("R", "input_boolean.zuhause", None),
-    ("H", None, "Zimmer"),
-    ("G", "sensor.arduino_temperature1", None),
-    ("S", "select.avalon_nano_3s_arbeitsmodus", None),
-    ("L", "light.wled", None),
-    ("T", "switch.tapo_p300_1", None),
-    ("T", "switch.zimmer_lampesofa", None),
-    ("T", "input_boolean.licht_k1_bett", None),
-    ("B", "counter.radiosender", "Radiosender"),
-    ("M", "media_player.zimmer_enzos_verstarker_2", None),
-    ("T", "switch.tapo_p300_2", "Verstärker"),
-    ("H", None, "Draußen"),
-    ("W", "weather.forecast_home", "Wetter"),
-    ("H", None, "Claude"),
-    ("R", "sensor.claude_usage_enzo_pro_session_usage", "Session"),
-    ("R", "sensor.claude_usage_enzo_pro_week_usage", "Woche"),
-    ("R", "sensor.claude_usage_enzo_pro_week_usage_pace", "Geschwindigkeit"),
-]
-
-# What the radio tile does on tap in the dashboard.
-RADIO_AUTOMATIONS = [
-    "automation.radio_an_k2",
-    "automation.radio_an_wdr5_k2",
-    "automation.radio_an_mex_k2",
-    "automation.radio_aus_k2",
-    "automation.radio_aus_k4",
-]
+# Both lists come from the app options, see load_items().
 
 MEDIA_ACTIONS = {
     "power": "toggle",
@@ -131,6 +103,28 @@ def load_key():
 
 
 KEY = load_key()
+
+
+def load_items():
+    """Entries and radio automations from the app options."""
+    try:
+        with open(os.path.join(DATA, "options.json")) as f:
+            opts = json.load(f)
+    except (OSError, ValueError):
+        opts = {}
+    items = []
+    for e in opts.get("eintraege") or []:
+        kind, eid, name = e.get("art"), (e.get("entitaet") or "").strip() or None, (e.get("name") or "").strip() or None
+        if kind == "H" and name or kind != "H" and eid and "." in eid:
+            items.append((kind, None if kind == "H" else eid, name))
+        else:
+            log("Eintrag übersprungen (Überschrift braucht name, sonst entitaet): %r" % e)
+    if not items:
+        log("Noch keine Einträge: in der Konfiguration unter eintraege anlegen")
+    return items, [a for a in opts.get("radio_automationen") or [] if a]
+
+
+ITEMS, RADIO_AUTOMATIONS = load_items()
 
 
 def ha(method, path, body=None):
@@ -281,7 +275,7 @@ def do_action(i, cmd, value):
             call("light", "turn_on", {"entity_id": eid, "brightness_pct": pct})
     elif kind == "M" and cmd in MEDIA_ACTIONS:
         call("media_player", MEDIA_ACTIONS[cmd], {"entity_id": eid})
-    elif kind == "B" and cmd == "press":
+    elif kind == "B" and cmd == "press" and RADIO_AUTOMATIONS:
         call("automation", "trigger", {"entity_id": RADIO_AUTOMATIONS, "skip_condition": False})
     else:
         raise ValueError("Aktion nicht erlaubt")

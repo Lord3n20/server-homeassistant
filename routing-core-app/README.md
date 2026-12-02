@@ -1,7 +1,7 @@
 # SchnellWeg routing-core
 
 Home-Assistant-App mit dem ÖPNV-Router von [SchnellWeg](https://github.com/Lord3n20/SchnellWeg): eigener RAPTOR auf
-den GTFS-Fahrplänen der Region Aachen plus Regional- und Fernzügen. Die App lädt den Fahrplan des heutigen Tages
+den GTFS-Fahrplänen der Region plus Regional- und Fernzügen. Die App lädt den Fahrplan des heutigen Tages
 (~25–40 MB RAM) und wechselt um Mitternacht ohne Ausfall auf den nächsten Tag.
 
 Das Image wird im CI von SchnellWeg gebaut (`ghcr.io/lord3n20/rwaysth-routing-core`, ab dem nächsten Release `schnellweg-routing-core`), auf dem HA-Host wird nichts
@@ -25,7 +25,7 @@ kompiliert. Anfragen, Start und Ziel werden nie protokolliert; Koordinaten komme
   Echtzeit: `dep_rt`/`arr_rt`, `canceled`, `skipped` je Fahrt, `risk` (`anschluss` | `ausfall`) je Weg
 - `POST /v1/departures` – `{"stops":["0:233718",…],"n":3}` → nächste Abfahrten je Halt (Plan + Echtzeit)
 - `GET /v1/stops` – alle Halte als `[id, name, lat, lon]` für die App (ETag)
-- `POST /v1/search` – `{"q":"pontstr 5"}` → Adressen, Straßen, Orte, Einrichtungen
+- `POST /v1/search` – `{"q":"hauptstr 5"}` → Adressen, Straßen, Orte, Einrichtungen
 - `GET /v1/map` – Liste der Kartendateien (Übersicht + Bundesländer, Größe, Stand); `GET /v1/map/{id}` – Datei (PMTiles, Range, Last-Modified); © OpenStreetMap-Mitwirkende, Protomaps
 
 Echtzeit (gtfs.de, CC BY-SA 4.0) wird nur abgerufen, wenn Anfragen kommen, höchstens alle 30 s.
@@ -37,7 +37,7 @@ Echtzeit (gtfs.de, CC BY-SA 4.0) wird nur abgerufen, wenn Anfragen kommen, höch
 | `gtfs_dir` | Ordner der Feeds; Standard `/addon_configs/*_routing_jobs/gtfs/current` (Stand der Job-App, ab 0.1.6). Leer = eigener Konfigurationsordner |
 | `gtfs` | Feeds im Ordner `gtfs_dir`, durch Komma getrennt; `:fern` markiert einen Feed als Fernverkehr |
 | `footpaths` | Valhalla-Fußwege (CSV); Standard aus der Job-App (Glob, ab 0.1.7), leer oder nicht gefunden = Luftlinie |
-| `geocode` | Suchlisten aus der Job-App (ab 0.1.9; ab 0.1.11 mehrere, durch Komma getrennt: OSM + RWTH-Gebäude), leer oder nicht gefunden = Suche aus |
+| `geocode` | Suchlisten aus der Job-App (ab 0.1.9; ab 0.1.11 mehrere, durch Komma getrennt: OSM + Hochschulgebäude), leer oder nicht gefunden = Suche aus |
 | `map` | Kartenordner der Job-App (`map/current`, ab 0.1.13; vorher eine Datei), leer oder nicht gefunden = keine Karte |
 | `rt` | GTFS-RT-Feed, leer = nur Fahrplan |
 | `walk` | längster Umstiegsweg in m |
@@ -60,7 +60,7 @@ Echtzeit (gtfs.de, CC BY-SA 4.0) wird nur abgerufen, wenn Anfragen kommen, höch
 | 0.1.24 | `ghcr.io/lord3n20/schnellweg-routing-core:0.1.24` @sha256:596587acf96981d81d1d5da55be7b323f2c8191d683a2437d492161a0ff54940 — ohne Halt in Gehweite Suche bis 15 km, ab 5 km Fußweg erst grobe Schätzung + Nachfrage (D-25) |
 | 0.1.25 | `ghcr.io/lord3n20/schnellweg-routing-core:0.1.25` @sha256:3faf4a15a5850a5522dadd8ae83600031459c1165978fdb66eeff28bbc4da688 — Adresssuche ganz DE: Suchliste + Index per mmap, nahe Treffer zuerst (`near`, D-26); Planung nach Ankunftszeit (`ankunft`, D-27) |
 | 0.1.26 | `ghcr.io/lord3n20/schnellweg-routing-core:0.1.26` @sha256:b4d9c2026a3290a171ea4829353254968636fdf12969f9d25f871f1a4f07b4d9 — Klapprad, Fixie und MTB mit Valhallas Fahrradkosten ihres Typs statt Fußwegen (D-30) |
-| 0.1.27 | `ghcr.io/lord3n20/schnellweg-routing-core:0.1.27` @sha256:da640ccc9c1dae0910f3c829862be5bfb10d8740047dcc7829db823a64d00e7b — RWTH-Gebäude nur vorn, wenn Name oder Nummer passt (D-26) |
+| 0.1.27 | `ghcr.io/lord3n20/schnellweg-routing-core:0.1.27` @sha256:da640ccc9c1dae0910f3c829862be5bfb10d8740047dcc7829db823a64d00e7b — Hochschulgebäude nur vorn, wenn Name oder Nummer passt (D-26) |
 | 0.1.28 | `ghcr.io/lord3n20/schnellweg-routing-core:0.1.28` @sha256:d1dda8d58b4c7f1f2543ccbbbc4e4ba3f7a80b67831d386dd32915f0fa0d3d94 — Custom (`einrad`): jedes Tempo über 0 km/h erlaubt |
 | 0.1.29 | `ghcr.io/lord3n20/schnellweg-routing-core:0.1.29` @sha256:7e3fa1a2586c03f706781268332a808b1cc22d34b6b4255242528ddf0e665dc9 — mehrere Verbindungen je Anfrage, knappe Verbindungen mit nötigem Tempo (`knapp`, D-31) |
 | 0.1.30 | `ghcr.io/lord3n20/schnellweg-routing-core:0.1.30` @sha256:0c317b30a27bd236ebdfc812a839ea74eb01c2ea646373f8973cb842aff4d65c — Autorouten: `art` auto, `kmh` = Höchsttempo (D-32) |
@@ -80,7 +80,7 @@ Echtzeit (gtfs.de, CC BY-SA 4.0) wird nur abgerufen, wenn Anfragen kommen, höch
 | 0.1.53 | `ghcr.io/lord3n20/schnellweg-routing-core:0.1.53` @sha256:cbceeaef098d097e39cb7bf001c21f09d41a8cf9572621c9110341a9eb091f35 — Tempo je Belag (`belag_kmh`) wählt die schnellste Route, `/v1/messung` für den Messgang, D-44 |
 | 0.1.54 | `ghcr.io/lord3n20/schnellweg-routing-core:0.1.54` @sha256:51ead6d2ad59a2c6f82451a463b2e97c7e23838a13e3238decb602bf0ecc24d7 — Fahrt-Erkennung am Fahrplan (`/v1/fahrten`), D-46 |
 | 0.1.56 | `ghcr.io/lord3n20/schnellweg-routing-core:0.1.56` @sha256:28b605fb891c1c1f17b8d8f0e79965d6f02b243493669b0379b584a5bad59e61 — /v1/app gibt den Update-Hinweis weiter, D-49 |
-| 0.1.57 | `ghcr.io/lord3n20/schnellweg-routing-core:0.1.57` @sha256:cc3c7fff5badf6aead589b64cc8bec3edf91e99d6d7f55e08ce468b1062edeb4 — Bummelrunde: Bewertungen der Studentenverbindungen (`/v1/bummel`, `/data/bummel.json`), D-51 |
+| 0.1.57 | `ghcr.io/lord3n20/schnellweg-routing-core:0.1.57` @sha256:cc3c7fff5badf6aead589b64cc8bec3edf91e99d6d7f55e08ce468b1062edeb4 — Bummelrunde: Bewertungen (`/v1/bummel`, `/data/bummel.json`), D-51 |
 | 0.1.58 | `ghcr.io/lord3n20/schnellweg-routing-core:0.1.58` @sha256:a3278902f9cd205c6e2c10303b25607c55e3e1a05bdb241b38ffc9f970f1f004 — Abfahrten erst nach Nachlauf ausblenden (Bus noch unterwegs), D-55 |
 | 0.1.55 | `ghcr.io/lord3n20/schnellweg-routing-core:0.1.55` @sha256:e5cbf3de5522fe9557247b82c81c8c65726b05e5f9171bb4171f95767e1064d4 — Fahrt-Erkennung rechnet die Streckenlänge nur einmal, D-48 |
 | 0.1.45 | `ghcr.io/lord3n20/schnellweg-routing-core:0.1.45` @sha256:0920ad46579cf9c3fdf861b1c8c2602bc7f0fcb81a729652b1d45a522a898066 — Selbstupdate der App: `/v1/app`, `/v1/app/apk` (Option `app`, Ablage im Add-on-Ordner) |
@@ -93,7 +93,7 @@ Echtzeit (gtfs.de, CC BY-SA 4.0) wird nur abgerufen, wenn Anfragen kommen, höch
 | 0.1.32 | `ghcr.io/lord3n20/schnellweg-routing-core:0.1.32` @sha256:4894d82361897b2f96dd30a062e4321c3c4fbb3a8fa3e44053b126134146952b — Radtempo außerhalb 5–60 km/h, Weg ohne Fahrt nur einmal, Auto-Belag ohne Sackgasse (D-34) |
 | 0.1.13 | `ghcr.io/lord3n20/schnellweg-routing-core:0.1.13` @sha256:1203ebec836d5193d7d7d4a373f162c2513fbef708eb81e38ff1eecf5b03cb68 — `/v1/map` listet Regionen, `/v1/map/{id}` (D-20) |
 | 0.1.12 | `ghcr.io/lord3n20/schnellweg-routing-core:0.1.12` @sha256:c427c05d72f7fe09a105a96bdec5adc7bd158c48263382c6d4709f2de061cd6c — Wegformen der Fußwege, Halte je Fahrt, reiner Fußweg als Vergleich (D-19) |
-| 0.1.11 | `ghcr.io/lord3n20/schnellweg-routing-core:0.1.11` @sha256:ec6596380f8837ea21cda5504249579f4e8fdd1981a41f3ba3efe9c75ae5f858 — mehrere Suchlisten (`geocode` mit Komma), RWTH-Gebäude aus der Job-App (D-18), neuer Image-Name `schnellweg-*` |
+| 0.1.11 | `ghcr.io/lord3n20/schnellweg-routing-core:0.1.11` @sha256:ec6596380f8837ea21cda5504249579f4e8fdd1981a41f3ba3efe9c75ae5f858 — mehrere Suchlisten (`geocode` mit Komma), Hochschulgebäude aus der Job-App (D-18), neuer Image-Name `schnellweg-*` |
 | 0.1.10 | `ghcr.io/lord3n20/rwaysth-routing-core:0.1.10` @sha256:1f4a40cbc43b7f1e4a4c8ebb17bd77859c3ee63fbce1b5d9e25ced4d56b193e7 — CA-Zertifikate (Echtzeit über HTTPS), schnellere Suche |
 | 0.1.9 | `ghcr.io/lord3n20/rwaysth-routing-core:0.1.9` @sha256:9560ee825de73e7e2e65db3834178e84986356cd01b35b6e3f7196628515db7f — Echtzeit, Abfahrten, Halteliste, Suche, Karte |
 | 0.1.8 | `ghcr.io/lord3n20/rwaysth-routing-core:0.1.8` @sha256:5e5b0f50ed89e39c307ff2b4086e7cb6431138c5f224ae943020f5392e8eab83 — Gehtempo je Anfrage (`kmh`) |

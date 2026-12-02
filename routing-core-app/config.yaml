@@ -1,5 +1,5 @@
 name: "SchnellWeg routing-core"
-description: "ÖPNV-Routing (RAPTOR) für die Region Aachen, API für die SchnellWeg-App"
+description: "ÖPNV-Routing (RAPTOR) für eine Region, API für die SchnellWeg-App"
 version: "0.1.58"
 slug: "routing_core"
 url: "https://github.com/Lord3n20/SchnellWeg"

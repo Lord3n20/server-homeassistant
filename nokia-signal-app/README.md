@@ -51,7 +51,7 @@ Gerät liest oder schreibt (letzte 2 min), wird nicht angerufen.
 **Mehrere Nummern (optional):** Hat der Anschluss mehrere Rufnummern, kann man sehen, wer
 geschrieben hat. Für jede weitere Nummer in der FritzBox ein eigenes IP-Telefon mit dieser Nummer
 als ausgehender anlegen und unter `weitere_nummern` eintragen: `sip_benutzer`, `sip_passwort` und
-`chats` (Chatnamen wie in der Liste am Handy, durch Komma getrennt, z. B. `Lisa, Familie`). Alle
+`chats` (Chatnamen wie in der Liste am Handy, durch Komma getrennt, z. B. `Name, Familie`). Alle
 anderen Chats rufen über das Haupt-IP-Telefon an. Jede Nummer klingelt einmal, eine Nachricht aus
 einem Chat mit anderer Nummer klingelt also nochmal. Ohne Eintrag bleibt alles bei einer Nummer.
 
