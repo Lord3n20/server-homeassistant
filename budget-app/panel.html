@@ -9,19 +9,18 @@
     --bg: #f4f5f7; --card: #fff; --feld: #f4f5f7; --text: #1c1f23; --muted: #69707a; --line: #dfe2e6;
     --accent: #2a78d6; --vor: #b3bdb8; --danger: #c5362a; --gut: #1d7a4c;
     --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100;
-    color-scheme: light dark;
+    color-scheme: light;
   }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg: #0a0a0b; --card: #141416; --feld: #1c1c1f; --text: #f2f2f3; --muted: #8b8b92; --line: #232327;
-      --accent: #3987e5; --vor: #4a4f55; --danger: #f0524a; --gut: #2fc27a;
-      --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; }
-  }
+  /* Dunkel ist Vorgabe (Einstellungen → Darstellung); der Server setzt data-modus schon beim Ausliefern. */
+  :root:not([data-modus="hell"]) { --bg: #0a0a0b; --card: #141416; --feld: #1c1c1f; --text: #f2f2f3; --muted: #8b8b92; --line: #232327;
+    --accent: #3987e5; --vor: #4a4f55; --danger: #f0524a; --gut: #2fc27a;
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; color-scheme: dark; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text);
     font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   main { max-width: 2560px; margin: 0 auto; padding: 16px; }
   /* Formulare und Listen bleiben schmal, Übersicht, Berichte und Depot nutzen breite Bildschirme wie ein Dashboard. */
-  [data-seite]:not([data-seite="uebersicht"]):not([data-seite="depot"]) { max-width: 980px; margin-inline: auto; }
+  [data-seite]:not([data-seite="uebersicht"]):not([data-seite="depot"]):not([data-seite="jahr"]):not([data-seite="konten"]):not([data-seite="tage"]) { max-width: 980px; margin-inline: auto; }
   nav.reiter, main > h1 { max-width: 100%; }
   .reihe { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; margin-bottom: 16px; }
   .reihe > * { flex: 1 1 440px; min-width: 0; margin-bottom: 0; }
@@ -185,14 +184,16 @@
   @media (min-width: 1400px) {
     body { font-size: 14px; }
   }
-  /* Übersicht als Board: auf großen Bildschirmen passt alles in eine Bildschirmhöhe, Karten scrollen bei Bedarf in sich. */
+  /* Übersicht als Board: feste, großzügige Zeilenhöhen statt Fensterhöhe, damit die Grafiken lesbar bleiben
+     (z. B. MacBook Pro 16"); passt nicht alles ins Fenster, scrollt die Seite. Karten scrollen bei Bedarf in sich. */
   .board > .spalte { display: flex; flex-direction: column; gap: 12px; }
   .board > .spalte > .card { margin-bottom: 0; }
-  @media (min-width: 1500px) and (min-height: 760px) {
-    .board { display: grid; gap: 12px; height: calc(100vh - 76px);
+  @media (min-width: 1280px) {
+    .board { display: grid; gap: 12px;
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      grid-template-rows: auto auto minmax(0, 1.15fr) minmax(0, 1fr);
-      grid-template-areas: "vor vor vor vor" "konten konten zeit zeit" "fluss fluss fluss kat" "kuchen verlauf trend seite"; }
+      grid-template-rows: auto auto auto 580px 420px;
+      grid-template-areas: "vor vor vor vor" "zeit zeit zeit zeit" "protag protag protag protag" "fluss fluss kat kat" "kuchen verlauf trend seite"; }
+    .board > .card.tageskosten { display: grid; overflow: visible; }
     .board > * { margin: 0; min-height: 0; overflow: auto; }
     .board > .card { display: flex; flex-direction: column; }
     .board .fuell { flex: 1 1 0; min-height: 0; }
@@ -203,7 +204,7 @@
   }
   button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
   /* Heller Modus: Felder der Feldkarte sind dort hell, also dunkle Schrift (im dunklen Board bleibt alles wie es ist). */
-  @media (prefers-color-scheme: light) { .feldkarte .feld { color: var(--text); } }
+  :root[data-modus="hell"]:not([data-design="custom"]) .feldkarte .feld { color: var(--text); }
   /* ---------- Handy: dichter, kleinere Schrift, alle Reiter sichtbar. Ab 701 px bleibt alles wie gehabt. ---------- */
   @media (max-width: 700px) {
     body { font-size: 14px; }
@@ -243,10 +244,133 @@
     .umsatz .wahl select { flex-basis: 100%; }
     #tip { max-width: 70vw; }
   }
-  #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 8px 14px; border-radius: 8px; z-index: 5; max-width: 90vw; }
+  /* Jahresübersicht: Monate als Spalten, Kategorien als Zeilen; erste Spalte bleibt beim Scrollen stehen. */
+  .jahr-tabelle { overflow-x: auto; }
+  .jahr-tabelle table { font-size: 0.85rem; min-width: 1100px; }
+  .jahr-tabelle th, .jahr-tabelle td { padding: 5px 8px; }
+  .jahr-tabelle th:first-child, .jahr-tabelle td:first-child { position: sticky; left: 0; background: var(--card); white-space: nowrap; }
+  .jahr-tabelle tr.summe td { font-weight: 600; }
+  .jahr-tabelle tr.jkat td:first-child { padding-left: 20px; color: var(--muted); }
+  .jahr-tabelle td.leer { color: var(--muted); }
+  .jahr-tabelle .spalte-summe { border-left: 1px solid var(--line); }
+  .jahr-tabelle td.auf { color: var(--danger); } .jahr-tabelle td.ab { color: var(--gut); }
+  .jahr-tabelle td.heiss { color: var(--text); }
+  .jahr-tabelle td.sprung, .jahr-tabelle th.sprung { cursor: pointer; }
+  .jahr-tabelle th.sprung:hover { color: var(--accent); }
+  /* Anklickbar: führt zu einer genaueren Ansicht (Buchungen gefiltert oder der Monat in der Übersicht). */
+  .klickbar { cursor: pointer; }
+  .kachel.klickbar:hover, .kachel.klickbar:focus-visible { border-color: var(--accent); }
+  .kat.klickbar:hover > span:first-child { color: var(--accent); }
+  tr.klickbar:hover td { background: var(--feld); }
+  .fluss .knoten.klickbar { cursor: pointer; }
+  .feldkarte .feld.klickbar { cursor: pointer; }
+  .grafik .treffer-klick { cursor: pointer; }
+  .filterchip { display: inline-flex; gap: 6px; align-items: center; background: var(--feld); border-radius: 12px; padding: 1px 4px 1px 10px; margin-left: 6px; }
+  .filterchip button { border: 0; background: none; padding: 0 6px; color: var(--muted); }
+  .jahr-tabelle td.sprung:hover, .jahr-tabelle td.sprung:focus { outline: 2px solid var(--accent); outline-offset: -2px; }
+  #jSaeulen { min-height: 260px; }
+  #jVermoegen { min-height: 300px; }
+  .legende.umbruch { flex-wrap: wrap; gap: 4px 14px; }
+  /* Budgets: Ampel am Kategoriebalken, Strich markiert das Budget. */
+  .kat .balken { position: relative; }
+  .kat .b.ok { background: var(--gut); } .kat .b.warn { background: var(--s4); } .kat .b.ueber { background: var(--danger); }
+  .kat .grenze { position: absolute; top: -3px; width: 2px; height: 16px; background: var(--text); border-radius: 1px; pointer-events: none; }
+  .kat small.ampel { font-size: 0.7rem; margin-left: 6px; font-variant-numeric: tabular-nums; }
+  small.ampel.ok { color: var(--gut); } small.ampel.warn { color: var(--s4); } small.ampel.ueber { color: var(--danger); }
+  #budgetForm { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+  /* Tagesübersicht: Kalender je Monat, Felder nach variablen Ausgaben eingefärbt. */
+  .kalender { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+  .kal-monat b { display: block; font-size: 0.85rem; margin-bottom: 6px; }
+  .kal-raster { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+  .kal-kopf { font-size: 0.65rem; color: var(--muted); text-align: center; }
+  .kal-tag { aspect-ratio: 1; border-radius: 4px; background: var(--feld); font-size: 0.7rem; padding: 2px 4px; display: flex;
+    flex-direction: column; justify-content: space-between; overflow: hidden; outline: none; }
+  .kal-tag small { font-size: 0.6rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .kal-tag.klickbar:hover, .kal-tag.klickbar:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .kal-tag.leer { background: none; }
+  .kal-tag.zukunft { opacity: 0.35; }
+  /* Kosten pro Tag nach Kategorie: ein gestapelter Balken plus Liste. */
+  .protag-stapel { display: flex; height: 26px; border-radius: 6px; overflow: hidden; margin: 4px 0 12px; }
+  .protag-stapel div { min-width: 2px; }
+  .protag-summe { font-size: 1.6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .protag-zeile { display: grid; grid-template-columns: 14px minmax(0, 1fr) 90px 50px; gap: 8px; align-items: center; padding: 3px 0; font-size: 0.9rem; }
+  .protag-zeile i { width: 12px; height: 12px; border-radius: 3px; }
+  .protag-zeile .anteil { color: var(--muted); font-size: 0.8rem; text-align: right; }
+  .protag-liste { columns: 2 260px; column-gap: 28px; }
+  .protag-zeile { break-inside: avoid; }
+  .umschalter { display: inline-flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
+  .umschalter button { border: 0; border-radius: 0; padding: 3px 10px; font-size: 0.8rem; background: none; color: var(--muted); }
+  .umschalter button[aria-pressed="true"] { background: var(--feld); color: var(--text); }
+  /* Reitergruppe Tage | Monat | Jahr: ein Block, der gewählte Teil hinterlegt. */
+  .reiter button[hidden] { display: none; }
+  .reiter .reiter-gruppe { display: inline-flex; gap: 2px; padding: 2px; margin: 0 10px 4px 0; border: 1px solid var(--line); border-radius: 9px; align-self: center; flex: none; }
+  .reiter .reiter-gruppe button { border: 0; border-radius: 7px; padding: 5px 14px; font-weight: 600; }
+  .reiter .reiter-gruppe button[aria-selected="true"] { background: var(--feld); color: var(--text); border-bottom-color: transparent; text-shadow: none; }
+  /* „Was dich ein Tag kostet“: große Zahl links, Kategorien als Balken rechts; steht in Tage, Monat und Jahr oben. */
+  .tageskosten { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); gap: 8px 28px; align-items: start; }
+  .tageskosten h2 { font-size: 1.05rem; margin: 0 0 4px; }
+  .tk-zahl { font-size: 3rem; font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .tk-zahl small { font-size: 1rem; font-weight: 600; color: var(--muted); letter-spacing: 0; }
+  .tk-unter { color: var(--muted); font-size: 0.85rem; margin-top: 6px; line-height: 1.5; }
+  .tk-unter b { color: var(--text); font-weight: 600; }
+  .tk-split { display: flex; height: 8px; border-radius: 4px; overflow: hidden; margin-top: 10px; background: var(--feld); }
+  .tageskosten .protag-stapel { height: 34px; margin: 2px 0 12px; }
+  .tageskosten .protag-stapel div { display: flex; align-items: center; justify-content: center; overflow: hidden; color: #fff; font-size: 0.72rem; font-weight: 600; white-space: nowrap; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+  .tageskosten .protag-stapel span { overflow: hidden; text-overflow: ellipsis; padding: 0 6px; }
+  .tageskosten .protag-liste { columns: 3 220px; }
+  .protag-zeile.klickbar:hover > span:nth-child(2) { color: var(--accent); }
+  @media (max-width: 700px) { .tageskosten { grid-template-columns: 1fr; } .tk-zahl { font-size: 2.3rem; } }
+  /* Jahr: Fest, Alltag und große Posten kompakt als ein Balken plus drei Zeilen. */
+  .arten-zeile { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto auto 44px; gap: 10px; align-items: baseline; padding: 7px 0; border-top: 1px solid var(--line); font-size: 0.9rem; }
+  .arten-zeile i { width: 12px; height: 12px; border-radius: 3px; align-self: center; }
+  .arten-zeile small { display: block; color: var(--muted); font-size: 0.75rem; }
+  .arten-zeile .anteil { color: var(--muted); text-align: right; }
+  /* Import/Export */
+  .ie-status { display: inline-block; font-size: 0.72rem; padding: 1px 8px; border-radius: 10px; background: var(--feld); white-space: nowrap; }
+  .ie-status.neu { background: color-mix(in srgb, var(--accent) 30%, transparent); }
+  .ie-status.fehler { background: color-mix(in srgb, var(--danger) 35%, transparent); }
+  #iListe td, #iVorhanden td { vertical-align: top; font-size: 0.85rem; }
+  #iListe .splits, #iVorhanden .splits { color: var(--muted); font-size: 0.78rem; }
+  .ie-hilfe { margin-top: 12px; font-size: 0.85rem; }
+  button.gefahr { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 55%, transparent); }
+  button.gefahr.scharf { background: var(--danger); border-color: var(--danger); color: #fff; }
+  .ie-hilfe p { margin: 8px 0 0; }
+  /* ---------- Bewegung: leise und kurz. Wer in macOS „Bewegung reduzieren“ an hat, bekommt keine. ---------- */
+  /* Start: drei Punkte, bis die Daten da sind; dann blendet die Seite weich ein. */
+  #ladepunkte { position: fixed; inset: 0; z-index: 5; display: none; justify-content: center; align-items: center; gap: 8px; pointer-events: none; }
+  html:not(.bereit) #ladepunkte { display: flex; }
+  #ladepunkte i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: punkt 1.1s ease-in-out infinite; }
+  #ladepunkte i:nth-child(2) { animation-delay: 0.15s; } #ladepunkte i:nth-child(3) { animation-delay: 0.3s; }
+  @keyframes punkt { 0%, 80%, 100% { opacity: 0.2; transform: scale(0.75); } 40% { opacity: 0.9; transform: scale(1); } }
+  #app, #ersteinrichtung { transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  html:not(.bereit) #app, html:not(.bereit) #ersteinrichtung { opacity: 0; transform: translateY(6px); }
+  /* Dünner Balken oben, solange etwas länger lädt (erst nach kurzer Verzögerung, damit Schnelles nicht flackert). */
+  #ladebalken { position: fixed; top: 0; left: 0; right: 0; height: 2px; z-index: 40; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 0.3s ease; }
+  #ladebalken::before { content: ""; position: absolute; top: 0; bottom: 0; width: 30%; background: linear-gradient(90deg, transparent, var(--accent), transparent); animation: balken 1.2s ease-in-out infinite; }
+  html.beschaeftigt #ladebalken { opacity: 0.85; }
+  @keyframes balken { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+  /* Reiterwechsel: die Karten der neuen Seite kommen leicht versetzt von unten. */
+  [data-seite].auftritt > * { animation: auftritt 0.32s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  [data-seite].auftritt > :nth-child(2) { animation-delay: 0.03s; } [data-seite].auftritt > :nth-child(3) { animation-delay: 0.06s; }
+  [data-seite].auftritt > :nth-child(4) { animation-delay: 0.09s; } [data-seite].auftritt > :nth-child(5) { animation-delay: 0.12s; }
+  [data-seite].auftritt > :nth-child(n+6) { animation-delay: 0.15s; }
+  @keyframes auftritt { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+  /* Weiche Übergänge bei Hover und Auswahl. */
+  button, .kachel, select, input, .reiter button, tr.klickbar td, .kal-tag { transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease; }
+  .kat .b, .kat .v, .protag-stapel div, .tk-split div { transition: width 0.4s ease, flex-grow 0.4s ease; }
+  #toast:not([hidden]) { animation: toast 0.22s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  @keyframes toast { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+  /* Hell/Dunkel umschalten: kurz alle Farben überblenden. */
+  html.modus-wechsel, html.modus-wechsel *, html.modus-wechsel *::before { transition: background-color 0.35s ease, color 0.35s ease, border-color 0.35s ease, fill 0.35s ease, stroke 0.35s ease !important; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; }
+  }
+  #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 8px 14px; border-radius: 8px; z-index: 30; max-width: 90vw; }
 </style>
 </head>
 <body>
+<div id="ladebalken" aria-hidden="true"></div>
+<div id="ladepunkte" aria-hidden="true"><i></i><i></i><i></i></div>
 <main>
   <h1>Budget</h1>
 
@@ -265,30 +389,43 @@
 
   <div id="app" hidden>
     <nav class="reiter" role="tablist">
-      <button role="tab" data-t="uebersicht">Übersicht</button>
-      <button role="tab" data-t="analyse">Analyse</button>
+      <!-- Die drei Zeitansichten als eine Gruppe: Tage, Monat (data-t="uebersicht", die frühere „Übersicht“) und Jahr. -->
+      <span class="reiter-gruppe" role="group" aria-label="Übersicht">
+        <button role="tab" data-t="tage">Tage</button>
+        <button role="tab" data-t="uebersicht">Monat</button>
+        <button role="tab" data-t="jahr">Jahr</button>
+      </span>
+      <button role="tab" data-t="konten">Konten</button>
       <button role="tab" data-t="buchungen">Buchungen</button>
-      <button role="tab" data-t="eintragen">Eintragen</button>
-      <button role="tab" data-t="wiederkehrend">Wiederkehrend</button>
-      <button role="tab" data-t="depot">Depot</button>
+      <button role="tab" data-t="daten">Import/Export</button>
+      <!-- Hinweis für den ursprünglichen Autor: Analyse, Eintragen, Wiederkehrend und Depot sind NICHT entfernt, nur
+           ausblendbar (data-ausblendbar). Seiten, Code und API sind unverändert; „Bearbeiten“ unter Buchungen öffnet
+           weiterhin „Eintragen“, Claude/MCP und die lokale KI laufen wie gehabt.
+           Ausgeblendet sind sie standardmäßig nur in der Desktop-App (desktop/budget_desktop.py setzt
+           window.BUDGET_DESKTOP); im Home-Assistant-Add-on bleibt ohne Einstellung alles sichtbar.
+           Wieder einblenden: Einstellungen → Reiter (gespeichert als „reiter_aus“ in den Einstellungen). -->
+      <button role="tab" data-t="analyse" data-ausblendbar>Analyse</button>
+      <button role="tab" data-t="eintragen" data-ausblendbar>Eintragen</button>
+      <button role="tab" data-t="wiederkehrend" data-ausblendbar>Wiederkehrend</button>
+      <button role="tab" data-t="depot" data-ausblendbar>Depot</button>
       <button role="tab" data-t="bank" id="bankReiter">Bank</button>
       <button role="tab" data-t="einstellungen">Einstellungen</button>
     </nav>
 
     <div data-seite="uebersicht" class="board">
       <section class="card" id="vorschlaege" hidden style="grid-area:vor"></section>
-      <section class="card" id="kontenKarte" style="grid-area:konten"><h2>Konten</h2><div class="kacheln" id="kontoKacheln" style="margin-bottom:6px"></div>
-        <details class="tabelle"><summary>Alle Konten einzeln</summary><table id="konten"></table></details></section>
       <section class="card" style="grid-area:zeit">
         <div class="kopf" style="margin-bottom:8px"><h2 id="monatTitel"></h2><select id="monat" aria-label="Zeitraum"></select></div>
         <div class="kacheln" id="kacheln"></div>
       </section>
+      <section class="card tageskosten" style="grid-area:protag" id="bTageskosten"></section>
       <section class="card fluss" style="grid-area:fluss"><h2>Geldfluss</h2>
         <p class="gedaempft" style="margin:0 0 6px" id="bFlussHinweis"></p>
         <div id="bFluss" class="fuell"></div>
       </section>
       <section class="card" style="grid-area:kat">
-        <h2>Ausgaben nach Kategorie</h2>
+        <div class="kopf" style="margin-bottom:8px"><h2>Ausgaben nach Kategorie</h2>
+          <div class="umschalter" id="katModus" role="group" aria-label="Beträge"><button type="button" data-modus="monat">pro Monat</button><button type="button" data-modus="tag">pro Tag</button></div></div>
         <div class="legende" id="legende"></div>
         <div id="kategorien"></div>
       </section>
@@ -299,15 +436,70 @@
       <section class="card" style="grid-area:verlauf"><h2 id="bVerlaufTitel"></h2><div class="legende" id="bVerlaufLegende"></div><div id="bVerlauf" class="fuell"></div></section>
       <section class="card" style="grid-area:trend"><h2 id="bTrendTitel"></h2><div class="legende" id="bTrendLegende"></div><div id="bTrend" class="fuell"></div></section>
       <div class="spalte" style="grid-area:seite">
-        <section class="card" id="zielKarte" hidden></section>
         <section class="card" id="bSparenKarte" hidden><h2 id="bSparenTitel"></h2><div id="bSparen"></div><p class="gedaempft" id="bSparenQuelle" style="margin:6px 0 0"></p></section>
         <section class="card"><h2>Größte Posten</h2><table id="bPosten"></table></section>
       </div>
     </div>
 
     <div data-seite="buchungen">
-      <div class="kopf"><h2>Buchungen</h2><select id="monat2" aria-label="Monat"></select></div>
-      <section class="card"><table id="liste"></table></section>
+      <div class="kopf"><h2>Buchungen</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><select id="kat2" aria-label="Kategorie"></select><select id="monat2" aria-label="Monat"></select></div></div>
+      <section class="card"><p class="gedaempft" id="listeSumme" style="margin:0 0 6px" hidden></p><table id="liste"></table></section>
+    </div>
+
+    <div data-seite="daten">
+      <section class="card">
+        <h2>Exportieren</h2>
+        <p class="gedaempft" style="margin:0 0 10px">Alle Buchungen eines Zeitraums als CSV, auf den Tag genau (Von und Bis zählen mit).</p>
+        <div class="aktionen" id="eSpannen" style="margin:0 0 10px">
+          <button type="button" class="klein" data-spanne="monat">Dieser Monat</button>
+          <button type="button" class="klein" data-spanne="vormonat">Letzter Monat</button>
+          <button type="button" class="klein" data-spanne="jahr">Dieses Jahr</button>
+          <button type="button" class="klein" data-spanne="vorjahr">Letztes Jahr</button>
+          <button type="button" class="klein" data-spanne="alles">Alles</button>
+        </div>
+        <form class="raster" id="eForm" onsubmit="return false">
+          <label>Von<input type="date" id="eVon"></label>
+          <label>Bis<input type="date" id="eBis"></label>
+          <label>Format<select id="eFormat">
+            <option value="gnucash">GnuCash-Buchungsexport (alle Teilbuchungen)</option>
+            <option value="einfach">Zweiteilig: Datum;Beschreibung;Notiz;Konto;Gegenkonto;Betrag</option></select></label>
+          <label>Datum in der Datei<select id="eDatum"><option value="de">31.12.2026</option><option value="iso">2026-12-31</option></select></label>
+        </form>
+        <div class="aktionen"><a id="eLink" download><button type="button" class="primaer" id="eKnopf">CSV herunterladen</button></a>
+          <span class="gedaempft" id="eAnzahl"></span></div>
+        <details class="ie-hilfe"><summary>So liest GnuCash die Datei ein</summary>
+          <p><b>GnuCash-Buchungsexport</b> (empfohlen): genau das Format von GnuCash „Datei → Exportieren → Buchungen nach CSV exportieren“, eine Zeile je Teilbuchung mit Buchungs-ID. Aufteilungen (ein Bon, mehrere Kategorien) und Depotbuchungen bleiben vollständig. In GnuCash: „Datei → Importieren → Buchungen aus CSV importieren“, Vorlage „GnuCash Export Format“ (im deutschen GnuCash heißt sie „Wählen Sie das Export-Format“), Trennzeichen Semikolon, Datumsformat t-m-j (bei 2026-12-31: j-m-t), Währungsformat Komma.</p>
+          <p><b>Zweiteilig</b>: wie eine Importdatei für Bankumsätze, eine Zeile je Gegenbuchung, Betrag aus Sicht von „Konto“. In GnuCash ohne „Mehrteilige Buchungen“ importieren und die Spalten Datum, Beschreibung, Bemerkungen, Konto, Transferkonto, Betrag zuordnen. Aufgeteilte Buchungen werden dabei zu mehreren einzelnen; Buchungen mit Wertpapieren fehlen in diesem Format.</p>
+        </details>
+      </section>
+      <section class="card">
+        <h2>Importieren</h2>
+        <p class="gedaempft" style="margin:0 0 10px">Ein GnuCash-Buchungsexport (deutsch oder englisch) oder eine Datei mit Datum;Beschreibung;Notiz;Konto;Gegenkonto;Betrag. Erst kommt eine Vorschau; was schon im Buch steht (gleiche Buchungs-ID oder gleicher Tag mit gleichen Konten und Beträgen), wird übersprungen. Vor dem Buchen wird das Buch als Version gesichert.</p>
+        <form class="raster" id="iForm" onsubmit="return false">
+          <label>CSV-Datei<input type="file" id="iDatei" accept=".csv,.txt,text/csv"></label>
+          <label>Nur ab (optional)<input type="date" id="iVon"></label>
+          <label>Nur bis (optional)<input type="date" id="iBis"></label>
+        </form>
+        <div id="iErgebnis" hidden>
+          <p id="iZusammenfassung" style="margin:12px 0 8px"></p>
+          <div class="aktionen" style="margin-top:0"><button type="button" class="primaer" id="iBuchen"></button></div>
+          <table id="iListe"></table>
+          <details id="iVorhandenBox"><summary class="gedaempft" id="iVorhandenTitel"></summary><table id="iVorhanden"></table></details>
+        </div>
+      </section>
+      <section class="card">
+        <h2>Buchungen löschen</h2>
+        <p class="gedaempft" style="margin:0 0 10px">Löscht alle Buchungen eines Zeitraums, Von und Bis zählen mit (z. B. vor einem neuen Import). Das Buch vorher bleibt als Version erhalten; am sichersten den Zeitraum vorher als CSV sichern.</p>
+        <form class="raster" id="lForm" onsubmit="return false">
+          <label>Von<input type="date" id="lVon"></label>
+          <label>Bis<input type="date" id="lBis"></label>
+          <label style="display:flex;flex-direction:row;align-items:center;gap:6px;align-self:end"><input type="checkbox" id="lEroeffnung" style="width:auto;margin:0">auch Anfangsbestände (Eigenkapital)</label>
+        </form>
+        <p id="lVorschau" style="margin:10px 0 0"></p>
+        <div class="aktionen"><a id="lSichern" download><button type="button">Zeitraum vorher als CSV sichern</button></a>
+          <button type="button" id="lKnopf" class="gefahr" disabled>Löschen</button></div>
+      </section>
     </div>
 
     <div data-seite="eintragen">
@@ -352,6 +544,58 @@
         </form>
       </section>
       <section class="card"><h2>Eingestellt</h2><table id="wListe"></table></section>
+    </div>
+
+    <div data-seite="konten">
+      <div class="reihe">
+        <section class="card breit"><h2>Kontostände heute</h2><div class="kacheln" id="kontoKacheln" style="margin-bottom:0"></div></section>
+        <section class="card"><h2>Alle Konten einzeln</h2><table id="konten"></table></section>
+      </div>
+      <section class="card" id="zielKarte" hidden></section>
+      <section class="card">
+        <div class="kopf" style="margin-bottom:8px"><h2>Vermögen am Monatsende</h2><select id="vJahr" aria-label="Jahr"></select></div>
+        <div class="legende umbruch" id="jVermoegenLegende"></div><div id="jVermoegen"></div>
+        <p class="gedaempft" style="margin:6px 0 0">Gebuchte Werte aus dem Buch (Depot ohne aktuelle Kurse). Klick auf ein Konto in der Legende blendet es ein oder aus.</p>
+      </section>
+    </div>
+
+    <div data-seite="tage">
+      <section class="card">
+        <div class="kopf" style="margin-bottom:8px"><h2 id="tTitel">Tagesübersicht</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><select id="tSpanne" aria-label="Zeitraum"><option value="1">1 Monat</option><option value="3">3 Monate</option>
+            <option value="6">6 Monate</option><option value="12">12 Monate</option></select><select id="tBis" aria-label="Bis Monat"></select></div></div>
+        <div class="kacheln" id="tKacheln"></div>
+      </section>
+      <section class="card tageskosten" id="tProTag"></section>
+      <section class="card"><h2>Ausgaben je Tag</h2>
+        <div class="legende" id="tLegende"></div><div id="tDiagramm"></div>
+        <p class="gedaempft" style="margin:6px 0 0">Fixkosten (z. B. Miete, Abos, Versicherungen; festgelegt unter Einstellungen) sind gleichmäßig auf alle Tage ihres Monats verteilt, alles andere zählt am Tag der Buchung. Grau hinterlegt: Wochenende. Sehr teure Tage ragen oben heraus (▲ mit Betrag), Gutschriften stehen grün unten (▼). Die Linie ist der Ø der letzten 7 Tage (inklusive des Tages); Tage vor der ersten Buchung zählen nicht. Klick auf einen Tag zeigt seine Buchungen.</p></section>
+      <div class="reihe">
+        <section class="card breit"><h2>Kalender</h2>
+          <p class="gedaempft" style="margin:0 0 10px">Variable Ausgaben je Tag (ohne Fixkosten): je kräftiger, desto mehr. Klick öffnet die Buchungen des Tages.</p>
+          <div id="tKalender" class="kalender"></div></section>
+        <section class="card"><h2>Ø variable Ausgaben je Wochentag</h2><div id="tWochentag"></div>
+          <p class="gedaempft" style="margin:8px 0 0" id="tWochentagHinweis"></p></section>
+      </div>
+    </div>
+
+    <div data-seite="jahr">
+      <section class="card">
+        <div class="kopf" style="margin-bottom:8px"><h2 id="jTitel">Jahr</h2><select id="jJahr" aria-label="Jahr"></select></div>
+        <div class="kacheln" id="jKacheln"></div>
+      </section>
+      <section class="card tageskosten" id="jTageskosten"></section>
+      <div class="reihe">
+        <section class="card breit"><h2>Einnahmen und Ausgaben je Monat</h2>
+          <div class="legende" id="jLegende"></div><div id="jSaeulen"></div></section>
+        <section class="card"><h2>Fest, Alltag, große Posten</h2>
+          <div class="protag-stapel" id="jArtenBalken" style="height:14px;margin:2px 0 6px"></div>
+          <div id="jArten"></div>
+          <p class="gedaempft" style="margin:8px 0 0;font-size:0.78rem" id="jArtenHinweis"></p></section>
+      </div>
+      <section class="card"><h2>Monat für Monat</h2>
+        <p class="gedaempft" style="margin:0 0 8px" id="jHinweis"></p>
+        <div class="jahr-tabelle" id="jTabelle"></div></section>
     </div>
 
     <div data-seite="analyse">
@@ -413,6 +657,11 @@
     <div data-seite="einstellungen">
       <section class="card">
         <h2>Darstellung</h2>
+        <div class="aktionen" style="margin:0 0 10px">
+          <div class="umschalter" id="modusWahl" role="group" aria-label="Hell oder dunkel">
+            <button type="button" data-modus="dunkel">🌙 Dunkel</button><button type="button" data-modus="hell">☀️ Hell</button></div>
+          <span class="gedaempft" id="modusHinweis" style="font-size:0.8rem"></span>
+        </div>
         <div class="aktionen" id="designWahl">
           <button type="button" data-design="standard">Standard</button>
           <button type="button" data-design="custom">Custom</button>
@@ -428,12 +677,23 @@
         </form>
       </section>
       <section class="card">
+        <h2>Reiter</h2>
+        <p class="gedaempft" style="margin:0 0 8px">Ausgeblendete Reiter sind nur versteckt: Daten und Funktionen bleiben, Haken setzen blendet sie wieder ein.</p>
+        <form id="reiterForm" class="aktionen"></form>
+      </section>
+      <section class="card">
         <h2>Sparziel</h2>
         <form id="zielForm" class="raster">
           <label>Ziel in €<input id="zBetrag" inputmode="decimal"></label>
           <label>Bis<input type="date" id="zDatum"></label>
           <div style="align-self:end"><button class="primaer">Speichern</button></div>
         </form>
+      </section>
+      <section class="card">
+        <h2>Budgets und Fixkosten je Kategorie</h2>
+        <p class="gedaempft" style="margin:0 0 8px">Monatslimit je Kategorie. In der Monatsansicht färbt sich der Balken: grün bis 80 %, gelb bis 100 %, rot darüber; der Strich zeigt das Budget. Leer lassen heißt kein Budget. Als Vorschlag steht dein Ø im Feld. „fix“ zählt die ganze Kategorie als Fixkosten (Jahr und Geldfluss), dazu kommt alles aus „Wiederkehrend“.</p>
+        <form id="budgetForm" class="raster"></form>
+        <div class="aktionen"><button class="primaer" type="submit" form="budgetForm">Budgets speichern</button></div>
       </section>
       <section class="card">
         <h2>Neues Konto oder neue Kategorie</h2>
@@ -472,10 +732,25 @@ const VERMOEGEN = ["ASSET", "BANK", "CASH", "STOCK", "MUTUAL", "CREDIT", "LIABIL
 const ZAHL = ["BANK", "CASH", "CREDIT"];
 const RHYTHMUS = { 1: "monatlich", 2: "alle 2 Monate", 3: "vierteljährlich", 6: "halbjährlich", 12: "jährlich" };
 
+let buchKat = "", buchZeilen = [], buchTag = "";
+let katModus = localStorage.getItem("budget-katModus") === "tag" ? "tag" : "monat";
 let konten = [], sparziel = null, aktMonat = null, buchMonat = null, bearbeite = null, wBearbeite = null, wListe = [];
 
+let laeuft = 0, laeuftUhr;
+function beschaeftigt(plus) {
+  laeuft = Math.max(0, laeuft + plus);
+  clearTimeout(laeuftUhr);
+  if (laeuft) laeuftUhr = setTimeout(() => document.documentElement.classList.add("beschaeftigt"), 200);
+  else document.documentElement.classList.remove("beschaeftigt");
+}
 async function api(pfad, opt = {}) {
-  const r = await fetch(pfad, opt);
+  beschaeftigt(1);
+  let r;
+  try { r = await fetch(pfad, opt); } finally { beschaeftigt(-1); }
+  if (r.status === 423) {  // Desktop-Programm: gesperrt, der Sperrbildschirm übernimmt
+    dispatchEvent(new CustomEvent("budget-gesperrt"));
+    throw new Error("Budget ist gesperrt");
+  }
   let daten = {};
   try { daten = await r.json(); } catch (e) {}
   if (!r.ok) throw new Error(daten.fehler || `Fehler ${r.status}`);
@@ -490,15 +765,22 @@ function toast(text) {
 const sicher = (f) => async (...a) => { try { return await f(...a); } catch (e) { toast(e.message); } };
 
 function zeige(name) {
+  const vorher = $("[data-seite]:not([hidden])");
   $$("[data-seite]").forEach((s) => s.hidden = s.dataset.seite !== name);
+  const neu = $(`[data-seite="${name}"]`);
+  if (neu && neu !== vorher) { neu.classList.remove("auftritt"); void neu.offsetWidth; neu.classList.add("auftritt"); }
   $$(".reiter button").forEach((b) => b.setAttribute("aria-selected", b.dataset.t === name));
   if (name === "wiederkehrend") wLaden();
   if (name === "uebersicht" && bAktuell) berichtZeichnen(bAktuell);
   if (name === "buchungen") ladeBuchungen();
   if (name === "depot") depotLaden();
   if (name === "analyse") analyseLaden();
+  if (name === "jahr") jahrLaden();
+  if (name === "tage") tageLaden();
+  if (name === "konten") vermoegenLaden();
   if (name === "einstellungen") einstellungenLaden();
   if (name === "bank") bankLaden();
+  if (name === "daten") datenLaden();
 }
 
 function optionen(sel, typen, wert) {
@@ -508,8 +790,15 @@ function optionen(sel, typen, wert) {
 }
 
 // ---------- Übersicht ----------
+// Datenstand: letzter Tag mit Buchungen. Tage danach sind noch nicht importiert und zählen in keinem Ø.
+let DATENSTAND = heute();
+const plusTag = (iso, n) => { const d = new Date(`${iso}T12:00:00`); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+const laufendM = () => plusTag(DATENSTAND, 1).slice(0, 7);  // der noch unvollständige Monat
+const tageBis = (von, bis) => Math.max(0, Math.round((new Date(`${bis}T12:00:00`) - new Date(`${von}T12:00:00`)) / 864e5) + 1);
+const monatsEnde = (iso) => `${iso.slice(0, 7)}-${String(new Date(+iso.slice(0, 4), +iso.slice(5, 7), 0).getDate()).padStart(2, "0")}`;
 async function ladeAlles() {
   const s = await api("api/stand");
+  DATENSTAND = s.datenstand || heute();
   sparziel = s.ziel;
   konten = (await api("api/konten")).konten;
   const monate = [...new Set([...s.monate, heute().slice(0, 7)])].sort().reverse();
@@ -519,34 +808,40 @@ async function ladeAlles() {
   $("#monat").value = aktMonat;
   $("#monat2").innerHTML = monate.map((m) => `<option value="${m}">${mName(m)}</option>`).join("");
   $("#monat2").value = buchMonat;
-  $("#konten").innerHTML = s.konten.map((k) => `<tr><td>${esc(kurz(k.pfad))}</td><td class="zahl">${eur(k.saldo)}</td></tr>`).join("")
+  kat2Fuellen();
+  $("#konten").innerHTML = s.konten.map((k) => `<tr class="klickbar" data-filter="konto:${esc(kurz(k.pfad))}" tabindex="0" title="Letzte Buchungen dieses Kontos zeigen"><td>${esc(kurz(k.pfad))}</td><td class="zahl">${eur(k.saldo)}</td></tr>`).join("")
     + `<tr><td><b>Gesamt</b></td><td class="zahl"><b>${eur(s.vermoegen)}</b></td></tr>`;
   // Oben je Bank eine Kachel: Konten unter „Aktiva:Bank:…“ werden zusammengezählt.
   // Groß steht, was frei verfügbar ist (Giro, Verrechnungskonto); Depot oder Anteile kommen klein darunter dazu.
   // Kreditkarten (Typ CREDIT) zeigen, was auf der Karte offen ist (rot); das geht vom frei Verfügbaren ab.
+  // Flache Struktur (z. B. „Aktiva:Comdirect“ direkt, auch als Typ ASSET): das Konto selbst ist frei verfügbar.
+  // Ein flaches Konto „Aktiva:Depot“ bekommt keine Bank-Kachel, es steht in der Depot-Kachel.
   const FREI = ["BANK", "CASH"];
   const banken = new Map();
+  let depotFlach = false;
   for (const k of s.konten) {
     const teile = kurz(k.pfad).split(":");
+    if (k.depot && teile.length === 1) { depotFlach = true; continue; }
     const b = banken.get(teile[0]) || { frei: 0, alles: 0, karte: null, extra: new Set() };
     b.alles += k.saldo;
-    if (FREI.includes(k.typ)) b.frei += k.saldo;
-    else if (k.typ === "CREDIT") b.karte = (b.karte || 0) + k.saldo;
-    else b.extra.add(teile[1] || teile[0]);
+    if (k.typ === "CREDIT") b.karte = (b.karte || 0) + k.saldo;
+    else if (FREI.includes(k.typ) || teile.length === 1) b.frei += k.saldo;
+    else b.extra.add(teile[1]);
     banken.set(teile[0], b);
   }
   const kachel = (n, b) => {
     const nurKarte = b.karte !== null && b.frei === 0 && !b.extra.size;
-    if (nurKarte) return `<div class="kachel" title="Was auf der Karte offen ist. Die Rechnung immer ganz zahlen, sonst fallen Zinsen an."><span>${esc(n)}</span><b class="${b.karte < 0 ? "auf" : ""}">${esc(eur(b.karte))}</b><span>${b.karte < 0 ? "offen auf der Karte" : "nichts offen"}</span></div>`;
-    return `<div class="kachel"><span>${esc(n)}</span><b>${esc(eur(b.frei + (b.karte || 0)))}</b>`
+    if (nurKarte) return `<div class="kachel klickbar" data-filter="konto:${esc(n)}" tabindex="0" title="Was auf der Karte offen ist. Die Rechnung immer ganz zahlen, sonst fallen Zinsen an."><span>${esc(n)}</span><b class="${b.karte < 0 ? "auf" : ""}">${esc(eur(b.karte))}</b><span>${b.karte < 0 ? "offen auf der Karte" : "nichts offen"}</span></div>`;
+    return `<div class="kachel${n === "Gesamt" ? "" : " klickbar"}"${n === "Gesamt" ? "" : ` data-filter="konto:${esc(n)}" tabindex="0" title="Letzte Buchungen von ${esc(n)} zeigen"`}><span>${esc(n)}</span><b>${esc(eur(b.frei + (b.karte || 0)))}</b>`
       + (b.karte ? `<span>davon Karte offen: ${esc(eur(b.karte))}</span>` : "")
       + (b.extra.size ? `<span>inkl. ${esc([...b.extra].join(", "))}: ${esc(eur(b.alles))}</span>` : "") + `</div>`;
   };
   const gesamt = { frei: 0, alles: s.vermoegen, karte: null, extra: new Set() };
   for (const b of banken.values()) { gesamt.frei += b.frei + (b.karte || 0); b.extra.forEach((x) => gesamt.extra.add(x)); }
+  if (depotFlach) gesamt.extra.add("Depot");
   $("#kontoKacheln").innerHTML = [...banken].map(([n, b]) => kachel(n, b)).join("")
     + (banken.size > 1 ? kachel("Gesamt", gesamt) : "")
-    + `<div class="kachel"><span>Depot</span><b class="ab">${esc(eur(s.erspartes))}</b></div>`;
+    + `<div class="kachel klickbar" data-filter="konto:Depot" tabindex="0"><span>Depot</span><b class="${s.erspartes < 0 ? "auf" : "ab"}">${esc(eur(s.erspartes))}</b></div>`;
   zeichneZiel(s);
   formKonten(); wKonten();
   optionenEltern();
@@ -578,7 +873,13 @@ async function ladeMonat() {
     gesamt ? ["Ø Ausgaben pro Monat", mit ? eur(d.ausgaben_schnitt) : "–", `${sm.length} volle Monate`]
       : [`Zu ${mName(b.vergleich_titel).split(" ")[0]}`, b.vergleich ? `${diff > 0 ? "+" : ""}${eur(diff)}` : "–", "", diff > 0 ? "auf" : "ab"],
     ["Übrig", eur(rest), "", rest < 0 ? "auf" : "ab"], ["Ins Depot", eur(b.ins_depot), "zählt als gespart", b.ins_depot > 0 ? "ab" : ""], ["Sparquote", quote]];
-  $("#kacheln").innerHTML = kacheln.map(([l, v, unten, farbe]) => `<div class="kachel"><span>${esc(l)}</span><b class="${farbe || ""}">${esc(v)}</b>${unten ? `<span>${esc(unten)}</span>` : ""}</div>`).join("");
+  const budgetSumme = gesamt ? 0 : d.kategorien.reduce((a, k) => a + (k.budget || 0), 0);
+  if (budgetSumme) {
+    const inBudget = d.kategorien.filter((k) => k.budget).reduce((a, k) => a + k.betrag, 0);
+    kacheln.push(["Budgets", `${Math.round(inBudget / budgetSumme * 100)} %`, `${eur(inBudget)} von ${eur(budgetSumme)}`, inBudget > budgetSumme ? "auf" : "ab"]);
+  }
+  const SPRUNG = gesamt ? {} : { Einnahmen: "art:einnahme", Ausgaben: "art:ausgabe" };
+  $("#kacheln").innerHTML = kacheln.map(([l, v, unten, farbe]) => `<div class="kachel${SPRUNG[l] ? " klickbar" : ""}"${SPRUNG[l] ? ` data-filter="${SPRUNG[l]}" tabindex="0" title="${esc(l)} dieses Monats als Buchungen zeigen"` : ""}><span>${esc(l)}</span><b class="${farbe || ""}">${esc(v)}</b>${unten ? `<span>${esc(unten)}</span>` : ""}</div>`).join("");
   // Vergleich: Durchschnitt je Monat über die ganze bisherige Messzeit ohne diesen und ohne den laufenden Monat.
   // In der Gesamtansicht steht links die Summe, rechts der Ø pro vollem Monat (ohne Vergleichsbalken).
   const kurzM = (m) => `${MONATE[+m.slice(5) - 1].slice(0, 3)} ${m.slice(0, 4)}`;
@@ -586,35 +887,93 @@ async function ladeMonat() {
   const balken = mit && !gesamt;
   $("#legende").innerHTML = (gesamt ? `<span><i style="background:var(--accent)"></i>Summe seit ${esc(mName(d.von))}</span>` : `<span><i style="background:var(--accent)"></i>${mName(d.monat)}</span>`)
     + (mit ? `<span><i style="background:${balken ? "var(--vor)" : "transparent"}"></i>Ø pro Monat (${esc(spanne)}${!gesamt && sm.length > 1 && sm.length < monateZwischen(sm[0], sm[sm.length - 1]) ? `, ohne ${esc(mName(d.monat))}` : ""})</span>` : "<span>Noch kein Vergleich: erst ein Monat gemessen.</span>");
-  const max = Math.max(1, ...d.kategorien.flatMap((k) => balken ? [k.betrag, k.schnitt] : [k.betrag]));
+  const mitBudget = !gesamt && d.kategorien.some((k) => k.budget);
+  const max = Math.max(1, ...d.kategorien.flatMap((k) => [k.betrag, ...(balken ? [k.schnitt] : []), ...(mitBudget && k.budget ? [k.budget] : [])]));
+  // Ampel: bis 80 % grün, bis 100 % gelb, darüber rot.
+  const ampel = (k) => !mitBudget || !k.budget ? "" : k.betrag > k.budget ? "ueber" : k.betrag >= k.budget * 0.8 ? "warn" : "ok";
+  if (mitBudget) $("#legende").insertAdjacentHTML("beforeend", `<span><i style="background:var(--text);width:2px"></i>Budget (Ampel)</span>`);
+  const budgetText = (k) => ampel(k) ? `, Budget ${eur(k.budget)} (${Math.round(k.betrag / k.budget * 100)} %)` : "";
   // Rot über, grün unter dem Durchschnitt (ab 10 % und 1 € Abstand); im laufenden Monat nur rot, der Rest kommt ja noch.
-  const laeuft = d.monat === heute().slice(0, 7);
+  const laeuft = d.monat === laufendM();
   const abw = (k) => !balken || Math.abs(k.betrag - k.schnitt) < 100 ? "" : k.betrag > k.schnitt * 1.1 ? "auf" : !laeuft && k.betrag < k.schnitt * 0.9 ? "ab" : "";
-  $("#kategorien").innerHTML = d.kategorien.map((k) => `<div class="kat" title="${esc(kurz(k.pfad))}: ${eur(k.betrag)}${mit ? `, Ø ${eur(k.schnitt)}` : ""}">
-      <span>${esc(kurz(k.pfad))}</span>
-      <div class="balken"><div class="b" style="width:${Math.max(0, k.betrag) / max * 100}%"></div>${balken ? `<div class="v" style="width:${Math.max(0, k.schnitt) / max * 100}%"></div>` : ""}</div>
-      <span class="zahl ${abw(k)}">${abw(k) ? `<small>${abw(k) === "auf" ? "▲" : "▼"}</small>` : ""}${eur(k.betrag)}</span><span class="zahl schnitt">${mit ? `Ø ${eur(k.schnitt)}` : ""}</span></div>`).join("")
-    + (d.kategorien.length && mit ? `<div class="kat"><span><b>Zusammen</b></span><span></span><span class="zahl"><b>${eur(d.ausgaben)}</b></span><span class="zahl schnitt">Ø ${eur(d.ausgaben_schnitt)}</span></div>` : "")
+  // „pro Tag“: Monatsbetrag durch die Tage des Monats (im laufenden Monat die bisherigen), Ø durch 30,44 Tage.
+  const proTag = katModus === "tag";
+  // Tage mit Daten: im laufenden Monat bis zum Datenstand, in Monaten danach keine.
+  const tageM = gesamt ? Math.max(1, tageBis(`${d.von}-01`, DATENSTAND))
+    : d.monat > DATENSTAND.slice(0, 7) ? 0 : laeuft ? +DATENSTAND.slice(8) : new Date(+d.monat.slice(0, 4), +d.monat.slice(5), 0).getDate();
+  const wert = (c, istSchnitt = false) => eur(proTag ? c / (istSchnitt ? 30.44 : Math.max(1, tageM)) : c);
+  $$("#katModus button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.modus === katModus)));
+  if (proTag) $("#legende").insertAdjacentHTML("beforeend", `<span>Beträge pro Tag (${tageM} Tage${gesamt ? "" : laeuft ? " bisher" : ""})</span>`);
+  $("#kategorien").innerHTML = d.kategorien.map((k) => `<div class="kat${gesamt ? "" : " klickbar"}" data-filter="${esc(k.pfad)}" tabindex="0" title="${esc(kurz(k.pfad))}: ${eur(k.betrag)}${mit ? `, Ø ${eur(k.schnitt)}` : ""}${budgetText(k)}">
+      <span>${esc(kurz(k.pfad))}${ampel(k) ? `<small class="ampel ${ampel(k)}">${Math.round(k.betrag / k.budget * 100)} %</small>` : ""}</span>
+      <div class="balken"><div class="b ${ampel(k)}" style="width:${Math.max(0, k.betrag) / max * 100}%"></div>${ampel(k) ? `<i class="grenze" style="left:calc(${k.budget / max * 100}% - 1px)"></i>` : ""}${balken ? `<div class="v" style="width:${Math.max(0, k.schnitt) / max * 100}%"></div>` : ""}</div>
+      <span class="zahl ${abw(k)}">${abw(k) ? `<small>${abw(k) === "auf" ? "▲" : "▼"}</small>` : ""}${wert(k.betrag)}</span><span class="zahl schnitt">${mit ? `Ø ${wert(k.schnitt, true)}` : ""}</span></div>`).join("")
+    + (d.kategorien.length && mit ? `<div class="kat"><span><b>Zusammen</b></span><span></span><span class="zahl"><b>${wert(d.ausgaben)}</b></span><span class="zahl schnitt">Ø ${wert(d.ausgaben_schnitt, true)}</span></div>` : "")
     || '<p class="gedaempft">Noch keine Ausgaben in diesem Zeitraum.</p>';
+  // Tageskosten: variable Ausgaben durch die (bisherigen) Tage, Fixkosten immer durch die vollen Tage ihres Monats,
+  // damit die Miete am 1. nicht den ganzen laufenden Monat aufbläht.
+  const fixSet = new Set(d.fix_kategorien || []);
+  const tageVoll = gesamt ? Math.max(1, tageBis(`${d.von}-01`, monatsEnde(DATENSTAND)))
+    : new Date(+d.monat.slice(0, 4), +d.monat.slice(5), 0).getDate();
+  tageskostenZeichnen("#bTageskosten", {
+    titel: gesamt ? "Was dich ein Tag kostet" : `Was dich ein Tag im ${MONATE[+d.monat.slice(5) - 1]} kostet`,
+    liste: tageM ? d.kategorien.map((k) => ({ pfad: k.pfad, fix: fixSet.has(k.pfad), betrag: k.betrag / (fixSet.has(k.pfad) ? tageVoll : tageM) })) : [],
+    hinweis: gesamt ? `Ø über ${tageM} Tage seit ${mName(d.von)} (Daten bis ${dmy(DATENSTAND)}).` : laeuft ? `Daten bis ${dmy(DATENSTAND)} (${tageM} ${tageM === 1 ? "Tag" : "Tage"}); Fixkosten auf den ganzen Monat verteilt.` : `Ø über ${tageM} Tage.`,
+    klick: gesamt ? null : (pfad) => zeigeBuchungen(aktMonat, pfad),
+  });
   berichtZeichnen(b);
 }
 
+// Buchungen eines Monats; mit Kategoriefilter nur Buchungen mit einer Position in dieser Kategorie,
+// der Betrag zeigt dann nur den Anteil dieser Kategorie (wie in der Jahres-Heatmap).
+
 async function ladeBuchungen() {
-  zeichneBuchungen((await api(`api/monat?m=${buchMonat}`)).buchungen);
+  buchZeilen = (await api(`api/monat?m=${buchMonat}`)).buchungen;
+  zeichneBuchungen(buchZeilen);
 }
 
 function monateZwischen(a, b) {
   return (+b.slice(0, 4) - +a.slice(0, 4)) * 12 + (+b.slice(5) - +a.slice(5)) + 1;
 }
 
-function zeichneBuchungen(zeilen) {
+// Filterwerte: "" alle, "art:ausgabe|einnahme|umbuchung", "konto:<Name ohne Aktiva:>" oder der Pfad einer Ausgabenkategorie.
+function kat2Fuellen() {
+  const kats = konten.filter((k) => k.typ === "EXPENSE" && !k.platzhalter);
+  const kto = konten.filter((k) => VERMOEGEN.includes(k.typ) && !k.platzhalter);
+  const opt = (v, n) => `<option value="${esc(v)}">${esc(n)}</option>`;
+  $("#kat2").innerHTML = opt("", "Alle Buchungen")
+    + `<optgroup label="Art">${opt("art:ausgabe", "Nur Ausgaben")}${opt("art:einnahme", "Nur Einnahmen")}${opt("art:umbuchung", "Nur Umbuchungen")}</optgroup>`
+    + `<optgroup label="Ausgabenkategorie">${kats.map((k) => opt(k.pfad, kurz(k.pfad))).join("")}</optgroup>`
+    + `<optgroup label="Konto">${kto.map((k) => opt(`konto:${kurz(k.pfad)}`, kurz(k.pfad))).join("")}</optgroup>`;
+  if (buchKat.startsWith("konto:") && ![...$("#kat2").options].some((o) => o.value === buchKat)) $("#kat2").insertAdjacentHTML("beforeend", opt(buchKat, buchKat.slice(6)));
+  $("#kat2").value = buchKat;
+  if ($("#kat2").value !== buchKat) buchKat = "";
+}
+const ART_NAME = { ausgabe: "Ausgaben", einnahme: "Einnahmen", umbuchung: "Umbuchungen" };
+function filterName(f) {
+  return !f ? "" : f.startsWith("art:") ? ART_NAME[f.slice(4)] : f.startsWith("konto:") ? `Konto ${f.slice(6)}` : kurz(f);
+}
+function zeichneBuchungen(alle) {
   const art = { ausgabe: "Ausgabe", einnahme: "Einnahme", umbuchung: "Umbuchung", eroeffnung: "Eröffnung" };
+  const istKat = buchKat && !buchKat.startsWith("art:") && !buchKat.startsWith("konto:");
+  const kontoPasst = (name) => { const n = kurz(name || ""), x = buchKat.slice(6); return n === x || n.startsWith(`${x}:`); };
+  const passt = (z) => !buchKat ? true : buchKat.startsWith("art:") ? z.art === buchKat.slice(4)
+    : buchKat.startsWith("konto:") ? kontoPasst(z.konto_name) || z.positionen.some((p) => kontoPasst(p.konto_name))
+    : z.positionen.some((p) => p.konto_name === buchKat);
+  const anteil = (z) => istKat ? z.positionen.filter((p) => p.konto_name === buchKat).reduce((a, p) => a + p.betrag, 0) : z.gesamt;
+  const zeilen = alle.filter((z) => passt(z) && (!buchTag || z.datum === buchTag));
+  const summe = $("#listeSumme");
+  summe.hidden = !buchKat && !buchTag;
+  const wo = buchTag ? `am ${dmy(buchTag)}` : `im ${mName(buchMonat)}`;
+  summe.innerHTML = `${esc(filterName(buchKat) || "Alle Buchungen")} ${esc(wo)}: ${esc(eur(zeilen.reduce((a, z) => a + anteil(z), 0)))} in ${zeilen.length} ${zeilen.length === 1 ? "Buchung" : "Buchungen"}.`
+    + (buchTag ? `<span class="filterchip">nur ${esc(dmy(buchTag).slice(0, 6))}<button type="button" id="tagWeg" aria-label="Tagesfilter entfernen">✕</button></span>` : "");
+  if (buchTag) $("#tagWeg").onclick = () => { buchTag = ""; zeichneBuchungen(buchZeilen); };
   $("#liste").innerHTML = zeilen.map((z) => `<tr>
       <td class="gedaempft">${dmy(z.datum).slice(0, 6)}</td>
       <td>${esc(z.beschreibung)}<div class="gedaempft">${art[z.art]}${z.positionen.length ? " · " + z.positionen.map((p) => esc(kurz(p.konto_name))).join(", ") : ""}</div></td>
-      <td class="zahl">${z.art === "eroeffnung" ? "" : eur(z.gesamt)}</td>
+      <td class="zahl">${z.art === "eroeffnung" ? "" : istKat && anteil(z) !== z.gesamt ? `${eur(anteil(z))}<div class="gedaempft">von ${eur(z.gesamt)}</div>` : eur(z.gesamt)}</td>
       <td class="knoepfe">${z.bearbeitbar ? `<button class="klein" data-bearbeiten="${z.id}">Ändern</button>` : ""} ${z.art !== "eroeffnung" ? `<button class="klein gefahr" data-loeschen="${z.id}">Löschen</button>` : ""}</td>
-    </tr>`).join("") || '<tr><td class="gedaempft">Keine Buchungen.</td></tr>';
+    </tr>`).join("") || `<tr><td class="gedaempft">Keine passenden Buchungen.</td></tr>`;
   $("#liste").onclick = sicher(async (e) => {
     const b = e.target.closest("button");
     if (!b) return;
@@ -792,7 +1151,7 @@ function tipZeigen(e, kopf, zeilen) {
   t.append(k);
   for (const [wert, name, farbe] of zeilen) {
     const z = document.createElement("div");
-    if (farbe) { const i = document.createElement("i"); i.style.background = farbe; z.append(i); }
+    if (farbe) { const i = document.createElement("i"); i.style.background = farbe === "var(--text)" ? "var(--bg)" : farbe; z.append(i); }
     const b = document.createElement("b");
     b.textContent = wert;
     z.append(b, wert ? ` ${name}` : name);
@@ -822,7 +1181,7 @@ function tabelle(kopf, zeilen) {
   return `<details class="tabelle"><summary>Als Tabelle</summary><table><tr>${kopf.map((k, i) => `<th${i ? ' class="zahl"' : ""}>${esc(k)}</th>`).join("")}</tr>`
     + zeilen.map((z) => `<tr>${z.map((w, i) => `<td${i ? ' class="zahl"' : ""}>${esc(w)}</td>`).join("")}</tr>`).join("") + "</table></details>";
 }
-const BOARD = () => matchMedia("(min-width: 1500px) and (min-height: 760px)").matches;
+const BOARD = () => matchMedia("(min-width: 1280px)").matches;
 // Diagrammhöhe: im Board so hoch wie die Karte (minus „Als Tabelle“), sonst fest.
 const hoeheFuer = (ziel, standard) => BOARD() && $(ziel).clientHeight > 120 ? Math.max(120, $(ziel).clientHeight - 30) : standard;
 function flaeche(ziel, hoehe) {
@@ -846,7 +1205,7 @@ function saeule(x, y0, y1, w, farbe) {
   return `<path fill="${farbe}" d="M${x},${y0}V${y0 - h + r}Q${x},${y0 - h} ${x + r},${y0 - h}H${x + w - r}Q${x + w},${y0 - h} ${x + w},${y0 - h + r}V${y0}Z"/>`;
 }
 // Säulen je Gruppe mit einer Achse; die ganze Gruppe ist die Trefferfläche.
-function saeulen(ziel, gruppen, reihen, linie = null) {
+function saeulen(ziel, gruppen, reihen, linie = null, beiKlick = null) {
   const hoehe = hoeheFuer(ziel, 230), L = 52, R = 8, T = 10, B = 24;
   const [svg, breite] = flaeche(ziel, hoehe);
   const oben = schoeneObergrenze(Math.max(100, linie ? linie.wert : 0, ...gruppen.flatMap((g) => reihen.map((r) => g[r.feld] || 0))) / 4) * 4;
@@ -861,14 +1220,79 @@ function saeulen(ziel, gruppen, reihen, linie = null) {
     const treffer = document.createElementNS(SVG, "rect");
     for (const [k, v] of Object.entries({ x: L + i * schritt, y: T, width: schritt, height: hoehe - T - B, fill: "transparent" })) treffer.setAttribute(k, v);
     hover(treffer, g.lang, [...reihen.map((r) => [eur(g[r.feld] || 0), r.name, r.farbe]), ...(linie ? [[eur(linie.wert), linie.name, "var(--text)"]] : [])]);
+    if (beiKlick) { treffer.classList.add("treffer-klick"); treffer.onclick = () => beiKlick(g); treffer.onkeydown = (e) => e.key === "Enter" && beiKlick(g); }
     svg.append(treffer);
   });
   if (linie) svg.insertAdjacentHTML("beforeend", `<line x1="${L}" x2="${breite - R}" y1="${y(linie.wert)}" y2="${y(linie.wert)}" stroke="var(--text)" stroke-width="1.5" stroke-dasharray="5 4" pointer-events="none"/>`
     + `<text x="${breite - R}" y="${y(linie.wert) - 5}" text-anchor="end" style="fill:var(--text)">${esc(linie.name)} ${esc(eur0(linie.wert))}</text>`);
 }
+// Gestapelte Säulen je Gruppe (z. B. Fest/Alltag/große Posten je Monat); die ganze Gruppe ist die Trefferfläche.
+function stapelSaeulen(ziel, gruppen, reihen, beiKlick = null) {
+  const hoehe = hoeheFuer(ziel, 230), L = 52, R = 8, T = 10, B = 24;
+  const [svg, breite] = flaeche(ziel, hoehe);
+  const oben = schoeneObergrenze(Math.max(100, ...gruppen.map((g) => reihen.reduce((a, r) => a + Math.max(0, g[r.feld] || 0), 0))) / 4) * 4;
+  const y = raster(svg, breite, hoehe, oben, L, R, T, B);
+  const schritt = (breite - L - R) / gruppen.length, w = Math.min(36, schritt - 10);
+  gruppen.forEach((g, i) => {
+    const x = L + i * schritt + (schritt - w) / 2;
+    let unten = 0, teile = "";
+    reihen.forEach((r, j) => {
+      const wert = Math.max(0, g[r.feld] || 0);
+      if (!wert) return;
+      const oberste = !reihen.slice(j + 1).some((r2) => (g[r2.feld] || 0) > 0);
+      teile += oberste ? saeule(x, y(unten), y(unten + wert), w, r.farbe)
+        : `<rect x="${x}" y="${y(unten + wert)}" width="${w}" height="${Math.max(0, y(unten) - y(unten + wert))}" fill="${r.farbe}"/>`;
+      unten += wert;
+    });
+    svg.insertAdjacentHTML("beforeend", teile + `<text x="${L + i * schritt + schritt / 2}" y="${hoehe - 6}" text-anchor="middle">${esc(g.kurz)}</text>`);
+    const treffer = document.createElementNS(SVG, "rect");
+    for (const [k, v] of Object.entries({ x: L + i * schritt, y: T, width: schritt, height: hoehe - T - B, fill: "transparent" })) treffer.setAttribute(k, v);
+    hover(treffer, g.lang, [...reihen.map((r) => [eur(g[r.feld] || 0), r.name, r.farbe]), [eur(unten), "zusammen"]]);
+    if (beiKlick) { treffer.classList.add("treffer-klick"); treffer.onclick = () => beiKlick(g); treffer.onkeydown = (e) => e.key === "Enter" && beiKlick(g); }
+    svg.append(treffer);
+  });
+}
+// Mehrere Linien über dieselben Punkte (z. B. Kontostände je Monatsende), mit Nulllinie und Fadenkreuz.
+function linien(ziel, punkte, reihen, anzahl = punkte.length, beiKlick = null) {
+  const hoehe = hoeheFuer(ziel, 280), L = 64, R = 12, T = 10, B = 24;
+  const [svg, breite] = flaeche(ziel, hoehe);
+  const alle = [0, ...reihen.flatMap((r) => r.werte)];
+  const schritt = schoeneObergrenze(Math.max(100, Math.max(...alle) - Math.min(...alle)) / 4);
+  const lo = Math.floor(Math.min(...alle) / schritt) * schritt, hi = Math.max(lo + schritt, Math.ceil(Math.max(...alle) / schritt) * schritt);
+  const y = (v) => T + (hi - v) / (hi - lo) * (hoehe - T - B);
+  const x = (i) => L + (i + 0.5) / anzahl * (breite - L - R);
+  let g = "";
+  for (let v = lo; v <= hi + 1; v += schritt) g += `<line class="raster-linie" x1="${L}" x2="${breite - R}" y1="${y(v)}" y2="${y(v)}"${v === 0 ? ' style="stroke:var(--muted)"' : ""}/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${eur0(v)}</text>`;
+  g += punkte.map((p, i) => `<text x="${x(i)}" y="${hoehe - 6}" text-anchor="middle">${esc(p.kurz)}</text>`).join("");
+  for (const r of [...reihen].reverse()) {
+    const d = r.werte.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
+    g += `<path d="${d}" fill="none" stroke="${r.farbe}" stroke-width="${r.dick ? 3 : 1.6}" stroke-linejoin="round" stroke-opacity="${r.dick ? 1 : 0.9}"/>`;
+    if (r.dick) g += r.werte.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="3.5" fill="${r.farbe}" stroke="var(--card)" stroke-width="1.5"/>`).join("");
+  }
+  g += `<line class="kreuz" y1="${T}" y2="${hoehe - B}" stroke="var(--muted)" stroke-dasharray="3 3" visibility="hidden"/>`;
+  svg.insertAdjacentHTML("beforeend", g);
+  const treffer = document.createElementNS(SVG, "rect");
+  for (const [k, v] of Object.entries({ x: L, y: T, width: breite - L - R, height: hoehe - T - B, fill: "transparent" })) treffer.setAttribute(k, v);
+  const kreuz = svg.querySelector(".kreuz");
+  treffer.onpointermove = (e) => {
+    const r = svg.getBoundingClientRect();
+    const i = Math.max(0, Math.min(punkte.length - 1, Math.floor(((e.clientX - r.left) / r.width * breite - L) / (breite - L - R) * anzahl)));
+    kreuz.setAttribute("x1", x(i)); kreuz.setAttribute("x2", x(i)); kreuz.setAttribute("visibility", "visible");
+    tipZeigen(e, `Ende ${punkte[i].lang}`, reihen.map((rr) => [eur(rr.werte[i]), rr.name, rr.farbe]));
+  };
+  if (beiKlick) {
+    treffer.classList.add("treffer-klick");
+    treffer.onclick = (e) => {
+      const r = svg.getBoundingClientRect();
+      beiKlick(Math.max(0, Math.min(punkte.length - 1, Math.floor(((e.clientX - r.left) / r.width * breite - L) / (breite - L - R) * anzahl))));
+    };
+  }
+  treffer.onpointerleave = () => { kreuz.setAttribute("visibility", "hidden"); tipWeg(); };
+  svg.append(treffer);
+}
 // Aufsummierter Verlauf im Monat, das Fadenkreuz rastet auf den Tag ein.
 // Kurslinie: aufsummierter Saldo je Tag mit Nulllinie, Fläche grün über / rot unter null, Ø gestrichelt.
-function kurs(ziel, netto, schnitt, aus, ein) {
+function kurs(ziel, netto, schnitt, aus, ein, beiKlick = null) {
   const summiert = (l) => { let s = 0; return l.map((v) => (s += v)); };
   const a = summiert(netto), b = summiert(schnitt), sa = summiert(aus), se = summiert(ein);
   const hoehe = hoeheFuer(ziel, 240), L = 56, R = 12, T = 10, B = 24, tage = Math.max(28, a.length, b.length);
@@ -906,6 +1330,13 @@ function kurs(ziel, netto, schnitt, aus, ein) {
     if (i < b.length) z.push([`${b[i] >= 0 ? "+" : ""}${eur(b[i])}`, "Ø sonst", "var(--muted)"]);
     tipZeigen(e, `bis zum ${i + 1}.`, z);
   };
+  if (beiKlick) {
+    treffer.classList.add("treffer-klick");
+    treffer.onclick = (e) => {
+      const r = svg.getBoundingClientRect();
+      beiKlick(Math.max(0, Math.min(tage - 1, Math.round(((e.clientX - r.left) / r.width * breite - L) / (breite - L - R) * (tage - 1)))) + 1);
+    };
+  }
   treffer.onpointerleave = () => { kreuz.setAttribute("visibility", "hidden"); tipWeg(); };
   svg.append(treffer);
 }
@@ -954,7 +1385,7 @@ function quadrate(posten, x, y, w, h) {
 function feldkarteZeichnen(m, b) {
   const box = $("#bKarte");
   box.replaceChildren();
-  const gesamt = m.monat === "gesamt", laeuft = m.monat === heute().slice(0, 7), vergleich = !gesamt && m.schnitt_monate.length > 0;
+  const gesamt = m.monat === "gesamt", laeuft = m.monat === laufendM(), vergleich = !gesamt && m.schnitt_monate.length > 0;
   const orte = {};
   for (const art of b.kuchen) for (const k of art.kategorien) for (const h of k.haendler) {
     const o = (orte[k.name] ||= {});
@@ -976,7 +1407,8 @@ function feldkarteZeichnen(m, b) {
   };
   for (const f of quadrate(posten, 0, 0, W, H)) {
     const el = document.createElement("div");
-    el.className = "feld" + (f.w > 180 && f.h > 110 ? " gross" : "");
+    el.className = "feld" + (f.w > 180 && f.h > 110 ? " gross" : "") + (gesamt ? "" : " klickbar");
+    el.dataset.filter = f.pfad;
     Object.assign(el.style, { left: `${f.x}px`, top: `${f.y}px`, width: `${f.w}px`, height: `${f.h}px`, background: farbe(f) });
     const name = kurz(f.pfad), r = f.schnitt ? Math.round((f.betrag - f.schnitt) / f.schnitt * 100) : null;
     const delta = vergleich && r !== null ? `${r > 0 ? "▲" : "▼"} ${Math.abs(r)} % zu Ø` : gesamt ? `${Math.round(f.wert / summe * 100)} %` : "";
@@ -1062,7 +1494,7 @@ function flussZeichnen(d, ziel = "#bFluss", hinweis = "#bFlussHinweis") {
   // Das Sparpotenzial (Monatsbericht von Claude) steht als gestrichelter Knoten unter „Übrig“:
   // so viel mehr bliebe pro Monat, wenn die Vorschläge umgesetzt würden.
   const sparGesamt = sparen.reduce((a, v) => a + v.betrag, 0);
-  const laufend = gesamt || d.kennung === heute().slice(0, 7), uebrig = Math.max(0, ein - aus);
+  const laufend = gesamt || d.kennung === laufendM(), uebrig = Math.max(0, ein - aus);
   // Erspartes = was ins Depot geht. „Übrig“ teilt sich in „Ins Depot“ und was auf dem Konto bleibt.
   // Das Sparziel misst sich am ganzen „Übrig“ (Konten + Depot), eine Lücke steht rot gestrichelt darunter.
   const insDepot = Math.max(0, d.ins_depot || 0), dep = Math.min(uebrig, insDepot);
@@ -1163,7 +1595,8 @@ function flussZeichnen(d, ziel = "#bFluss", hinweis = "#bFlussHinweis") {
   spalten.forEach((sp, i) => {
     for (const k of sp) {
       const g = document.createElementNS(SVG, "g");
-      g.setAttribute("class", "knoten");
+      g.setAttribute("class", k.pfad ? "knoten klickbar" : "knoten");
+      if (k.pfad) g.setAttribute("data-filter", k.pfad);
       const r = document.createElementNS(SVG, "rect");
       for (const [a, v] of Object.entries({ x: k.x, y: k.y, width: NB, height: k.h, rx: 2, fill: k.farbe })) r.setAttribute(a, v);
       if (k.geist) for (const [a, v] of Object.entries({ fill: `url(#${k.geist === "fehlt" ? SF : SG})`, stroke: k.farbe, "stroke-dasharray": "3 2" })) r.setAttribute(a, v);
@@ -1221,13 +1654,13 @@ function berichtZeichnen(d) {
 
   const monatsSaeulen = (ziel, reihen, kopf, linie) => {
     const t = d.trend.map((x) => ({ ...x, kurz: kurzM(x.titel), lang: mName(x.titel) }));
-    saeulen(ziel, t, reihen, linie);
+    saeulen(ziel, t, reihen, linie, (g) => monatZeigen(g.titel));
     $(ziel).insertAdjacentHTML("beforeend", tabelle(["Monat", ...kopf], t.map((g) => [g.lang, ...reihen.map((r) => eur(g[r.feld] || 0))])));
   };
   const einAus = [{ feld: "ausgaben", name: "Ausgaben", farbe: "var(--s1)" }, { feld: "einnahmen", name: "Einnahmen", farbe: "var(--s2)" }];
   if (gesamt) {
     $("#bVerlaufTitel").textContent = "Einnahmen und Ausgaben, Monat für Monat";
-    const voll = d.trend.filter((t) => t.titel !== heute().slice(0, 7));
+    const voll = d.trend.filter((t) => t.titel < laufendM());
     const linie = voll.length ? { wert: voll.reduce((a, t) => a + t.ausgaben, 0) / voll.length, name: "Ø Ausgaben" } : null;
     legende("#bVerlaufLegende", [["Ausgaben", "var(--s1)"], ["Einnahmen", "var(--s2)"], ...(linie ? [["Ø Ausgaben je vollem Monat", "var(--text)", 1]] : [])]);
     monatsSaeulen("#bVerlauf", einAus, ["Ausgaben", "Einnahmen"], linie);
@@ -1243,7 +1676,8 @@ function berichtZeichnen(d) {
     $("#bVerlaufTitel").textContent = `Monatsverlauf: ${stand >= 0 ? "+" : ""}${eur(stand)}`;
     legende("#bVerlaufLegende", [["Einnahmen − Ausgaben", stand >= 0 ? "var(--gut)" : "var(--danger)", 1],
       ...(schnitt.length ? [[`Ø der bisherigen Monate (${d.schnitt_monate.length})`, "var(--muted)", 1]] : [])]);
-    kurs("#bVerlauf", netto, schnitt, d.verlauf, d.einnahmen_verlauf);
+    kurs("#bVerlauf", netto, schnitt, d.verlauf, d.einnahmen_verlauf,
+      (tag) => zeigeBuchungen(d.kennung, "art:ausgabe", `${d.kennung}-${String(tag).padStart(2, "0")}`));
     $("#bTrendTitel").textContent = "Einnahmen und Ausgaben, 6 Monate";
     legende("#bTrendLegende", [["Ausgaben", "var(--s1)"], ["Einnahmen", "var(--s2)"]]);
     monatsSaeulen("#bTrend", einAus, ["Ausgaben", "Einnahmen"]);
@@ -1255,7 +1689,7 @@ function berichtZeichnen(d) {
   const fest = d.fest || [];
   $("#bPosten").innerHTML = (fest.length ? `<tr><td colspan="2"><b>• Fest</b></td><td class="zahl"><b>${eur(fest.reduce((a, f) => a + f.betrag, 0))}</b></td></tr>`
       + fest.map((f) => `<tr class="unter"><td></td><td class="gedaempft">${esc(f.beschreibung)}${f.anzahl > 1 ? ` ×${f.anzahl}` : ""}</td><td class="zahl gedaempft">${eur(f.betrag)}</td></tr>`).join("") : "")
-    + d.posten.map((p) => `<tr><td class="gedaempft">${dmy(p.datum).slice(0, 6)}</td><td>${esc(p.beschreibung)}</td><td class="zahl">${eur(p.betrag)}</td></tr>`).join("");
+    + d.posten.map((p) => `<tr class="klickbar" data-tag="${p.datum}" tabindex="0" title="Buchungen vom ${dmy(p.datum)} zeigen"><td class="gedaempft">${dmy(p.datum).slice(0, 6)}</td><td>${esc(p.beschreibung)}</td><td class="zahl">${eur(p.betrag)}</td></tr>`).join("");
   $("#bSparenKarte").hidden = !d.vorschlaege.length;
   $("#bSparenTitel").textContent = `Sparpotenzial: rund ${eur0(d.vorschlaege.reduce((a, v) => a + v.betrag, 0))} pro Monat`;
   $("#bSparenQuelle").textContent = d.vorschlaege_aus ? `Aus dem Bericht für ${mName(d.vorschlaege_aus)}.` : "";
@@ -1297,7 +1731,7 @@ const analyseLaden = sicher(async () => {
     if (m.claude.text) bloecke.push(["Bericht von Claude", m.claude.text, zeitpunkt(m.claude.erstellt)]);
     if (m.lokal.text) bloecke.push(["Lokale KI", m.lokal.text, zeitpunkt(m.lokal.erstellt)]);
     if (m.lokal.depot) bloecke.push(["Depot & Nachrichten", m.lokal.depot, "Suchergebnisse können ungenau sein."]);
-    if (m.vorschlaege.length) bloecke.push(["Sparvorschläge", m.vorschlaege.map((v) => `• ${v.titel}: ${eur(v.betrag)} pro Monat`).join("\n"), "👍/👎 dazu in der Übersicht beim Sparpotenzial."]);
+    if (m.vorschlaege.length) bloecke.push(["Sparvorschläge", m.vorschlaege.map((v) => `• ${v.titel}: ${eur(v.betrag)} pro Monat`).join("\n"), "👍/👎 dazu in der Monatsansicht beim Sparpotenzial."]);
   }
   $("#aBloecke").innerHTML = bloecke.length
     ? bloecke.map(([t, x, q]) => `<section class="card"><h2>${esc(t)}</h2><p class="fazit">${esc(x)}</p>${q ? `<p class="gedaempft" style="margin:6px 0 0">${esc(q)}</p>` : ""}</section>`).join("")
@@ -1343,6 +1777,249 @@ $("#aAnweisungen").onclick = sicher(async (e) => {
   const b = e.target.closest("[data-vorgabe]");
   if (b) await anweisungSpeichern(b.closest("form").dataset.name, "");
 });
+
+// ---------- Jahr ----------
+let jAuswahl = "", jAktuell = null;
+const jahrLaden = sicher(async () => {
+  const d = await api(`api/jahr?j=${jAuswahl}`);
+  jAktuell = d; jAuswahl = d.jahr;
+  $("#jJahr").innerHTML = [...d.jahre].reverse().map((j) => `<option value="${j}">${j}</option>`).join("");
+  $("#jJahr").value = d.jahr;
+  $("#jTitel").textContent = `Jahr ${d.jahr}`;
+  const rest = d.einnahmen - d.ausgaben, n = d.schnitt_monate.length;
+  const schnitt = n ? d.monate.filter((z) => d.schnitt_monate.includes(z.monat)).reduce((a, z) => a + z.ausgaben, 0) / n : 0;
+  const quote = d.einnahmen > 0 ? `${Math.round(rest / d.einnahmen * 100)} %` : "–";
+  $("#jKacheln").innerHTML = [["Einnahmen", eur(d.einnahmen)], ["Ausgaben", eur(d.ausgaben)], ["Übrig", eur(rest), "", rest < 0 ? "auf" : "ab"],
+    ["Ins Depot", eur(d.ins_depot), "zählt als gespart", d.ins_depot > 0 ? "ab" : ""], ["Sparquote", quote],
+    ["Ø Ausgaben pro Monat", n ? eur(schnitt) : "–", n ? `${n} Monate mit Buchungen` : ""],
+    ["Fixkosten", eur(d.monate.reduce((a, z) => a + z.fest, 0)), d.einnahmen > 0 ? `${Math.round(d.monate.reduce((a, z) => a + z.fest, 0) / d.einnahmen * 100)} % der Einnahmen` : ""]]
+    .map(([l, v, unten, farbe]) => `<div class="kachel"><span>${esc(l)}</span><b class="${farbe || ""}">${esc(v)}</b>${unten ? `<span>${esc(unten)}</span>` : ""}</div>`).join("");
+  jahrSaeulen();
+  // Tabelle: Monate als Spalten, dazu Summe und Ø (über die Monate mit Buchungen, ohne den laufenden).
+  const MK = MONATE.map((m) => m.slice(0, 3));
+  const zelle = (w, klasse = "") => `<td class="zahl ${klasse}${w ? "" : " leer"}">${w ? eur(w) : "–"}</td>`;
+  // Tage des Jahres, im laufenden Jahr bis heute: für die Spalte „pro Tag“.
+  const jTage = d.jahr > DATENSTAND.slice(0, 4) ? 0 : d.jahr === DATENSTAND.slice(0, 4) ? tageBis(`${d.jahr}-01-01`, DATENSTAND)
+    : (new Date(+d.jahr + 1, 0, 1) - new Date(+d.jahr, 0, 1)) / 864e5;
+  const schnittVon = (f) => d.monate.filter((z) => d.schnitt_monate.includes(z.monat)).reduce((a, z) => a + f(z), 0);
+  const zeile = (name, f, klasse = "", farbig = false, heat = false, filter = null) => {
+    const summe = d.monate.reduce((a, z) => a + f(z), 0), s = schnittVon(f);
+    const farbe = (w) => farbig && w ? (w < 0 ? "auf" : "ab") : "";
+    // Heatmap je Kategorie: je teurer der Monat im Vergleich zu den anderen Monaten dieser Kategorie, desto kräftiger.
+    const hoechst = Math.max(...d.monate.map(f));
+    const waerme = (w) => heat && w > 0 && hoechst > 0 ? ` style="background:color-mix(in srgb, var(--danger) ${Math.round(8 + 52 * w / hoechst)}%, transparent)"` : "";
+    // Felder der Kategorien führen zu den Buchungen dieses Monats in dieser Kategorie.
+    // Kategorie, Einnahmen, Ausgaben: zu den Buchungen dieses Monats (gefiltert); Übrig, Ins Depot: zum Monat in der Übersicht.
+    const ziel = heat || filter;
+    const zelleH = (w, z) => zelle(w, farbe(w) + (waerme(w) ? " heiss" : "") + (w ? " sprung" : ""))
+      .replace("<td", `<td${waerme(w)}${w ? ` data-monat="${z.monat}"${ziel ? ` data-filter="${esc(ziel)}"` : ""} title="${ziel ? `Buchungen ${esc(name)} im ${esc(mName(z.monat))} zeigen` : `${esc(mName(z.monat))} in der Monatsansicht öffnen`}" tabindex="0"` : ""}`);
+    return `<tr class="${klasse}"><td>${esc(name)}</td>${d.monate.map((z) => zelleH(f(z), z)).join("")}`
+      + `<td class="zahl spalte-summe ${farbe(summe)}">${eur(summe)}</td><td class="zahl">${n ? eur(s / n) : "–"}</td><td class="zahl">${jTage ? eur(summe / jTage) : "–"}</td></tr>`;
+  };
+  const quoteZeile = `<tr><td>Sparquote</td>${d.monate.map((z) => `<td class="zahl${z.einnahmen ? "" : " leer"}">${z.einnahmen ? Math.round(z.uebrig / z.einnahmen * 100) + " %" : "–"}</td>`).join("")}`
+    + `<td class="zahl spalte-summe">${quote}</td><td class="zahl">–</td><td></td></tr>`;
+  $("#jTabelle").innerHTML = `<table><tr><th></th>${MK.map((m, i) => `<th class="zahl sprung" data-monat="${d.jahr}-${String(i + 1).padStart(2, "0")}" title="Monat öffnen">${m}</th>`).join("")}<th class="zahl spalte-summe">Summe</th><th class="zahl">Ø</th><th class="zahl" title="Summe geteilt durch die Tage des Jahres (im laufenden Jahr: bis zur letzten Buchung)">pro Tag</th></tr>`
+    + zeile("Einnahmen", (z) => z.einnahmen, "summe", false, false, "art:einnahme")
+    + zeile("Ausgaben", (z) => z.ausgaben, "summe", false, false, "art:ausgabe")
+    + d.kategorien.map((k) => zeile(kurz(k), (z) => z.kategorien[k] || 0, "jkat", false, k)).join("")
+    + zeile("Übrig", (z) => z.uebrig, "summe", true)
+    + zeile("Ins Depot", (z) => z.ins_depot)
+    + quoteZeile + `</table>`;
+  $("#jHinweis").textContent = (n ? `Ø über ${n} Monate mit Buchungen${d.jahr === d.laufend.slice(0, 4) ? ", ohne den laufenden Monat" : ""}. ` : "")
+    + "Kategorien als Heatmap: je kräftiger das Rot, desto teurer war der Monat im Vergleich zu den anderen Monaten dieser Kategorie.";
+  // Tageskosten des Jahres: variable durch die Tage (bis heute), Fixkosten durch die Tage bis Ende des laufenden Monats.
+  const fixSet = new Set(d.fix_kategorien || []), laufendJ = d.jahr === DATENSTAND.slice(0, 4);
+  const jTageFix = laufendJ ? tageBis(`${d.jahr}-01-01`, monatsEnde(DATENSTAND)) : jTage;
+  tageskostenZeichnen("#jTageskosten", {
+    titel: `Was dich ein Tag in ${d.jahr} kostet`,
+    liste: jTage ? d.kategorien.map((p) => { const w = d.monate.reduce((a, z) => a + (z.kategorien[p] || 0), 0); return { pfad: p, fix: fixSet.has(p), betrag: w / (fixSet.has(p) ? jTageFix : jTage) }; }) : [],
+    hinweis: `Ø über ${jTage} Tage${laufendJ ? ` (Daten bis ${dmy(DATENSTAND)})` : ""}.`,
+  });
+  // Fest, Alltag, große Posten: ein Balken und drei Zeilen (Jahr, Ø pro Monat, Anteil).
+  const ARTEN = [["fest", "Fest", "var(--vor)", "Wiederkehrendes und „fix“-Kategorien"], ["alltag", "Alltag", "var(--s2)", "Einzelbuchungen unter 50 €"], ["gross", "Große Posten", "var(--s3)", "Einzelbuchungen ab 50 €"]];
+  const artSumme = (f) => d.monate.reduce((a, z) => a + z[f], 0), alle = ARTEN.reduce((a, [f]) => a + artSumme(f), 0) || 1;
+  $("#jArtenBalken").innerHTML = ARTEN.map(([f, , farbe]) => `<div style="flex:${artSumme(f)} 0 0;background:${farbe}"></div>`).join("");
+  $("#jArten").innerHTML = ARTEN.map(([f, name, farbe, erkl]) => `<div class="arten-zeile"><i style="background:${farbe}"></i><span>${esc(name)}<small>${esc(erkl)}</small></span>`
+    + `<span class="zahl">${esc(eur0(artSumme(f)))}</span><span class="zahl gedaempft">${n ? `Ø ${esc(eur0(schnittVon((z) => z[f]) / n))}/Monat` : ""}</span><span class="anteil">${Math.round(artSumme(f) / alle * 100)} %</span></div>`).join("");
+  $("#jArtenHinweis").textContent = "Fixkosten-Kategorien legst du unter Einstellungen fest.";
+});
+const KONTOFARBEN = ["var(--s1)", "var(--s2)", "var(--s3)", "var(--s4)", "#a06cd5", "#e05d8c", "#5fb3c9", "#8a9a5b", "#c9a26b", "#7f8fa6"];
+let jAus = new Set();  // in der Vermögenslegende ausgeblendete Konten
+function jahrSaeulen() {
+  if (!jAktuell || $('[data-seite="jahr"]').hidden) return;
+  const gruppen = jAktuell.monate.map((z) => ({ ...z, kurz: MONATE[+z.monat.slice(5) - 1].slice(0, 3), lang: mName(z.monat) }));
+  const reihen = [{ feld: "einnahmen", name: "Einnahmen", farbe: "var(--s2)" }, { feld: "ausgaben", name: "Ausgaben", farbe: "var(--s1)" }];
+  legende("#jLegende", reihen.map((r) => [r.name, r.farbe]));
+  saeulen("#jSaeulen", gruppen, reihen, null, (g) => monatZeigen(g.monat));
+}
+// Konten-Reiter: Vermögen am Monatsende für ein wählbares Jahr (Daten aus api/jahr).
+let vJahrWahl = "", vAktuell = null;
+const vermoegenLaden = sicher(async () => {
+  vAktuell = await api(`api/jahr?j=${vJahrWahl}`);
+  vJahrWahl = vAktuell.jahr;
+  $("#vJahr").innerHTML = [...vAktuell.jahre].reverse().map((j) => `<option value="${j}">${j}</option>`).join("");
+  $("#vJahr").value = vAktuell.jahr;
+  jahrVermoegen();
+});
+$("#vJahr").onchange = (e) => { vJahrWahl = e.target.value; vermoegenLaden(); };
+function jahrVermoegen() {
+  if (!vAktuell || $('[data-seite="konten"]').hidden) return;
+  const v = vAktuell.vermoegen;
+  const reihen = v.konten.map((pfad, i) => ({ name: kurz(pfad), farbe: KONTOFARBEN[i % KONTOFARBEN.length], werte: v.monate.map((m) => m.salden[i]) }))
+    .filter((r) => r.werte.some((w) => w));
+  $("#jVermoegenLegende").innerHTML = `<span><i style="background:var(--text);height:3px;vertical-align:middle"></i><b>Gesamt</b></span>`
+    + reihen.map((r) => `<span data-konto="${esc(r.name)}" style="cursor:pointer;${jAus.has(r.name) ? "opacity:.35" : ""}"><i style="background:${r.farbe};height:2px;vertical-align:middle"></i>${esc(r.name)}</span>`).join("");
+  $$("#jVermoegenLegende [data-konto]").forEach((el) => el.onclick = () => {
+    const n = el.dataset.konto; jAus.has(n) ? jAus.delete(n) : jAus.add(n); jahrVermoegen();
+  });
+  linien("#jVermoegen", v.monate.map((m) => ({ kurz: MONATE[+m.monat.slice(5) - 1].slice(0, 3), lang: mName(m.monat), monat: m.monat })),
+    [{ name: "Gesamt", farbe: "var(--text)", werte: v.monate.map((m) => m.gesamt), dick: true }, ...reihen.filter((r) => !jAus.has(r.name))], 12, (i) => monatZeigen(v.monate[i].monat));
+}
+$("#jJahr").onchange = (e) => { jAuswahl = e.target.value; jahrLaden(); };
+const jSprung = (el) => el.dataset.filter ? zeigeBuchungen(el.dataset.monat, el.dataset.filter) : monatZeigen(el.dataset.monat);
+$("#jTabelle").onclick = (e) => { const el = e.target.closest("[data-monat]"); if (el) jSprung(el); };
+$("#jTabelle").onkeydown = (e) => { const el = e.target.closest("[data-monat]"); if (el && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); jSprung(el); } };
+addEventListener("resize", () => { clearTimeout(jahrSaeulen.uhr); jahrSaeulen.uhr = setTimeout(() => { jahrSaeulen(); jahrVermoegen(); }, 150); });
+
+// ---------- Tage ----------
+let tSpanne = "3", tBisWahl = "", tAktuell = null;
+const WT = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
+const wochentag = (iso) => (new Date(`${iso}T12:00:00`).getDay() + 6) % 7;
+const variabel = (x) => x.alltag + x.gross;
+const tagGesamt = (x) => x.fix + variabel(x);
+const tageLaden = sicher(async () => {
+  const d = await api(`api/tage?monate=${tSpanne}&bis=${tBisWahl}`);
+  tAktuell = d; tBisWahl = d.bis; tSpanne = String(d.monate);
+  // Nur Monate mit importierten Daten (bis zum Datenstand) als Ende wählbar.
+  const monate = [...new Set([...[...$("#monat").options].map((o) => o.value).filter((v) => v !== "gesamt" && v <= d.datenstand.slice(0, 7)), d.bis])].sort().reverse();
+  $("#tBis").innerHTML = monate.map((m) => `<option value="${m}">bis ${mName(m)}</option>`).join("");
+  $("#tBis").value = d.bis; $("#tSpanne").value = tSpanne;
+  const t = d.tage, n = t.length || 1, sum = (f) => t.reduce((a, x) => a + f(x), 0);
+  const schnitt = (l, f) => l.length ? l.reduce((a, x) => a + f(x), 0) / l.length : 0;
+  const teuerst = t.reduce((a, x) => (!a || variabel(x) > variabel(a) ? x : a), null);
+  const we = t.filter((x) => wochentag(x.datum) >= 5), wt = t.filter((x) => wochentag(x.datum) < 5);
+  $("#tTitel").textContent = t.length ? `Tagesübersicht ${dmy(t[0].datum)} bis ${dmy(t[t.length - 1].datum)}` : "Tagesübersicht";
+  // Ø pro Tag, Fixkosten und variabel stehen groß in „Was dich ein Tag kostet“ direkt darunter.
+  const kacheln = [
+    ["Teuerster Tag", teuerst ? eur(variabel(teuerst)) : "–", teuerst ? `${WT[wochentag(teuerst.datum)]} ${dmy(teuerst.datum)}` : "", "auf", teuerst && teuerst.datum],
+    ["Tage ohne Ausgaben", `${t.filter((x) => variabel(x) <= 0).length} von ${t.length}`, "ohne Fixkosten gerechnet", "ab"],
+    ["Wochenende / Werktag", `${eur0(schnitt(we, variabel))} / ${eur0(schnitt(wt, variabel))}`, "Ø variabel pro Tag"],
+  ];
+  $("#tKacheln").innerHTML = kacheln.map(([l, v, unten, farbe, tag]) => `<div class="kachel${tag ? " klickbar" : ""}"${tag ? ` data-tag="${tag}" tabindex="0" title="Buchungen dieses Tages zeigen"` : ""}><span>${esc(l)}</span><b class="${farbe || ""}">${esc(v)}</b>${unten ? `<span>${esc(unten)}</span>` : ""}</div>`).join("");
+  tageZeichnen();
+  tageKalender();
+  tageskostenZeichnen("#tProTag", { titel: "Was dich ein Tag kostet", liste: d.kategorien.map((k) => ({ pfad: k.pfad, betrag: k.summe / n, fix: k.fix })),
+    hinweis: `Ø über ${t.length} Tage, Miete und Abos eingerechnet.` });
+  waagerecht("#tWochentag", WT.map((name, i) => ({ name, betrag: Math.round(schnitt(t.filter((x) => wochentag(x.datum) === i), variabel)) })), "var(--s2)");
+  $$("#tWochentag .kat").forEach((r, i) => { r.dataset.wt = i; });
+  $("#tWochentagHinweis").textContent = `Über ${t.length} Tage, ohne Fixkosten.`;
+});
+// „Was dich ein Tag kostet“ (Tage, Monat, Jahr): große Tageszahl mit Fix/variabel, daneben die Kategorien als
+// beschrifteter Balken und Liste. liste: [{pfad, betrag (Cent pro Tag), fix}], klick(pfad) optional.
+const KAT_FARBEN = ["var(--s1)", "var(--s2)", "var(--s3)", "var(--s4)", "#a06cd5", "#e05d8c", "#5fb3c9", "#8a9a5b", "#c9a26b", "#7f8fa6", "#d4789c", "#6aa0d8", "#b9b25a", "#9a7fd1"];
+function tageskostenZeichnen(ziel, { titel, liste, hinweis = "", klick = null }) {
+  const box = $(ziel), l = liste.filter((k) => k.betrag > 0).sort((a, b) => b.betrag - a.betrag);
+  const summe = l.reduce((a, k) => a + k.betrag, 0), fix = l.filter((k) => k.fix).reduce((a, k) => a + k.betrag, 0);
+  if (!summe) { box.innerHTML = `<div><h2>${esc(titel)}</h2><p class="gedaempft" style="margin:0">Keine Ausgaben in diesem Zeitraum.</p></div><div></div>`; return; }
+  const farbe = (i) => KAT_FARBEN[i % KAT_FARBEN.length], pz = (w) => Math.round(w / summe * 100);
+  box.innerHTML = `<div><h2>${esc(titel)}</h2>
+      <div class="tk-zahl">${esc(eur(summe))}<small> pro Tag</small></div>
+      <div class="tk-split" title="Fixkosten und variable Ausgaben"><div style="flex:${fix} 0 0;background:var(--vor)"></div><div style="flex:${summe - fix} 0 0;background:var(--s2)"></div></div>
+      <div class="tk-unter"><b>${esc(eur(fix))}</b> fix + <b>${esc(eur(summe - fix))}</b> variabel<br>
+        ≈ <b>${esc(eur0(summe * 7))}</b> pro Woche · <b>${esc(eur0(summe * 30.44))}</b> pro Monat${hinweis ? `<br>${esc(hinweis)}` : ""}</div></div>`
+    + `<div><div class="protag-stapel">${l.map((k, i) => `<div style="flex:${k.betrag} 0 0;background:${farbe(i)}" data-i="${i}">${pz(k.betrag) >= 8 ? `<span>${esc(kurz(k.pfad))}</span>` : ""}</div>`).join("")}</div>`
+    + `<div class="protag-liste">${l.map((k, i) => `<div class="protag-zeile" data-i="${i}"${klick ? ` tabindex="0"` : ""}><i style="background:${farbe(i)}"></i><span>${esc(kurz(k.pfad))}${k.fix ? ' <small class="gedaempft">fix</small>' : ""}</span>`
+      + `<span class="zahl">${esc(eur(k.betrag))}</span><span class="anteil">${pz(k.betrag)} %</span></div>`).join("")}</div></div>`;
+  box.querySelectorAll("[data-i]").forEach((el) => {
+    const k = l[+el.dataset.i];
+    hover(el, kurz(k.pfad), [[eur(k.betrag), "pro Tag"], [eur(k.betrag * 7), "pro Woche"], [eur(k.betrag * 30.44), "pro Monat"], [`${pz(k.betrag)} %`, "der Tageskosten"]]);
+    if (klick) {
+      el.classList.add("klickbar");
+      el.title = `Buchungen ${kurz(k.pfad)} zeigen`;
+      el.onclick = () => klick(k.pfad);
+      el.onkeydown = (e) => { if (e.key === "Enter") klick(k.pfad); };
+    }
+  });
+}
+function tageZeichnen() {
+  if (!tAktuell || $('[data-seite="tage"]').hidden || !tAktuell.tage.length) return;
+  const t = tAktuell.tage, hoehe = 330, L = 56, R = 10, T = 16, B = t.length <= 100 ? 36 : 22;
+  const [svg, breite] = flaeche("#tDiagramm", hoehe);
+  const ges = t.map(tagGesamt);
+  // Ø der letzten 7 Tage (6 davor und der Tag selbst); am Anfang der Ansicht zählen die importierten Tage
+  // davor mit, Tage vor der ersten Buchung nicht.
+  const vor = tAktuell.rand?.vor || [], alle = [...vor, ...ges];
+  const sieben = ges.map((_, i) => { const a = alle.slice(Math.max(0, i + vor.length - 6), i + vor.length + 1); return a.reduce((s, v) => s + v, 0) / a.length; });
+  const sortiert = [...ges].sort((a, b) => a - b);
+  const p95 = sortiert[Math.floor((sortiert.length - 1) * 0.95)] || 0;
+  // Obergrenze nach dem 95-%-Wert, damit einzelne Flüge oder Großeinkäufe nicht alles flach drücken.
+  const oben = schoeneObergrenze(Math.max(1000, p95 * 1.15, ...sieben) / 4) * 4;
+  const y = raster(svg, breite, hoehe, oben, L, R, T, B);
+  const schritt = (breite - L - R) / t.length, w = Math.max(1, Math.min(18, schritt - (schritt > 6 ? 2 : 0.4)));
+  const STAPEL = [["fix", "var(--vor)"], ["alltag", "var(--s2)"], ["gross", "var(--s3)"]];
+  let g = "";
+  t.forEach((x, i) => {
+    const xl = L + i * schritt, x0 = xl + (schritt - w) / 2, wt = wochentag(x.datum);
+    if (wt >= 5) g += `<rect x="${xl}" y="${T}" width="${schritt}" height="${hoehe - T - B}" fill="var(--feld)" opacity="0.7"/>`;
+    if (x.datum.endsWith("-01") && i) g += `<line x1="${xl}" x2="${xl}" y1="${T}" y2="${hoehe - B + 4}" stroke="var(--muted)" stroke-dasharray="2 3"/>`;
+    if (x.datum.endsWith("-01") || !i) g += `<text x="${xl + 2}" y="${hoehe - 4}" style="fill:var(--text);font-weight:600">${esc(MONATE[+x.datum.slice(5, 7) - 1])}</text>`;
+    if (B > 30 && wt === 0) g += `<text x="${xl + schritt / 2}" y="${hoehe - 20}" text-anchor="middle">${+x.datum.slice(8)}.</text>`;
+    let unten = 0;
+    for (const [feld, farbe] of STAPEL) {
+      const v = Math.max(0, x[feld]);
+      if (!v) continue;
+      const a = Math.min(oben, unten), b = Math.min(oben, unten + v);
+      if (b > a) g += `<rect x="${x0}" y="${y(b)}" width="${w}" height="${Math.max(0.5, y(a) - y(b))}" fill="${farbe}"/>`;
+      unten += v;
+    }
+    if (unten > oben) {
+      g += `<path d="M${x0 - 1},${T + 6}L${x0 + w / 2},${T - 2}L${x0 + w + 1},${T + 6}Z" fill="var(--danger)"/>`;
+      if (schritt >= 7) g += `<text x="${x0 + w / 2}" y="${T + 17}" text-anchor="middle" style="fill:var(--danger);font-size:10px">${esc(eur0(unten))}</text>`;
+    }
+    // Gutschriften (z. B. Erstattung als negative Ausgabe): kein Balken, aber ein grünes ▼ mit Betrag am Boden.
+    const minus = Math.min(0, x.alltag) + Math.min(0, x.gross);
+    if (minus < 0) {
+      g += `<path d="M${x0 - 1},${hoehe - B - 8}L${x0 + w / 2},${hoehe - B}L${x0 + w + 1},${hoehe - B - 8}Z" fill="var(--gut)"/>`;
+      if (schritt >= 7) g += `<text x="${x0 + w / 2}" y="${hoehe - B - 11}" text-anchor="middle" style="fill:var(--gut);font-size:10px">${esc(eur0(minus))}</text>`;
+    }
+  });
+  g += `<path d="${sieben.map((v, i) => `${i ? "L" : "M"}${(L + i * schritt + schritt / 2).toFixed(1)},${y(Math.max(0, Math.min(v, oben))).toFixed(1)}`).join("")}" fill="none" stroke="var(--text)" stroke-width="1.6" stroke-linejoin="round" pointer-events="none"/>`;
+  svg.insertAdjacentHTML("beforeend", g);
+  legende("#tLegende", [["Fixkosten, verteilt", "var(--vor)"], ["Alltag", "var(--s2)"], ["Große Posten ab 50 €", "var(--s3)"], ["Ø der letzten 7 Tage", "var(--text)", 1]]);
+  t.forEach((x, i) => {
+    const r = document.createElementNS(SVG, "rect");
+    for (const [k, v] of Object.entries({ x: L + i * schritt, y: T, width: schritt, height: hoehe - T - B, fill: "transparent", class: "treffer-klick" })) r.setAttribute(k, v);
+    hover(r, `${WT[wochentag(x.datum)]} ${dmy(x.datum)}`, [[eur(tagGesamt(x)), "zusammen"], [eur(x.fix), "Fixkosten (verteilt)", "var(--vor)"],
+      [eur(x.alltag), "Alltag", "var(--s2)"], ...(x.gross ? [[eur(x.gross), "Große Posten", "var(--s3)"]] : []), [eur(sieben[i]), "Ø letzte 7 Tage", "var(--text)"],
+      ...x.posten.map((p) => [eur(p.betrag), p.beschreibung])]);
+    r.onclick = () => zeigeBuchungen(x.datum.slice(0, 7), "art:ausgabe", x.datum);
+    svg.append(r);
+  });
+}
+function tageKalender() {
+  const t = tAktuell.tage, je = Object.fromEntries(t.map((x) => [x.datum, x]));
+  const werte = t.map(variabel).filter((v) => v > 0).sort((a, b) => a - b);
+  const deckel = werte[Math.floor((werte.length - 1) * 0.95)] || 1;
+  const monate = [...new Set(t.map((x) => x.datum.slice(0, 7)))];
+  $("#tKalender").innerHTML = monate.map((m) => {
+    const erster = new Date(`${m}-01T12:00:00`), tage = new Date(erster.getFullYear(), erster.getMonth() + 1, 0).getDate();
+    const versatz = (erster.getDay() + 6) % 7;
+    let z = WT.map((w) => `<div class="kal-kopf">${w}</div>`).join("") + '<div class="kal-tag leer"></div>'.repeat(versatz);
+    for (let tag = 1; tag <= tage; tag++) {
+      const iso = `${m}-${String(tag).padStart(2, "0")}`, x = je[iso];
+      if (!x) { z += `<div class="kal-tag zukunft"><span>${tag}</span></div>`; continue; }
+      const v = variabel(x), staerke = v > 0 ? Math.round(18 + 62 * Math.min(1, v / deckel)) : 0;
+      z += `<div class="kal-tag klickbar" data-tag="${iso}" tabindex="0" title="${WT[wochentag(iso)]} ${dmy(iso)}: ${eur(v)} variabel${x.posten.length ? " – " + esc(x.posten.slice(0, 3).map((p) => p.beschreibung).join(", ")) : ""}"`
+        + `${staerke ? ` style="background:color-mix(in srgb, var(--s2) ${staerke}%, var(--feld))"` : ""}><span>${tag}</span>${v > 0 ? `<small>${eur0(v)}</small>` : ""}</div>`;
+    }
+    return `<div class="kal-monat"><b>${esc(mName(m))}</b><div class="kal-raster">${z}</div></div>`;
+  }).join("");
+}
+$("#tSpanne").onchange = (e) => { tSpanne = e.target.value; tageLaden(); };
+$("#tBis").onchange = (e) => { tBisWahl = e.target.value; tageLaden(); };
+klick("#tKalender", (d) => d.tag && zeigeBuchungen(d.tag.slice(0, 7), "art:ausgabe", d.tag));
+klick("#tKacheln", (d) => d.tag && zeigeBuchungen(d.tag.slice(0, 7), "art:ausgabe", d.tag));
+addEventListener("resize", () => { clearTimeout(tageZeichnen.uhr); tageZeichnen.uhr = setTimeout(tageZeichnen, 150); });
 
 // ---------- Depot ----------
 const prozent = (p) => `${p > 0 ? "+" : ""}${p.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`;
@@ -1422,8 +2099,23 @@ setInterval(() => { if (!$('[data-seite="depot"]').hidden && !dOffen && !$("#dPo
 const einstellungenLaden = sicher(async () => {
   const e = await api("api/einstellungen");
   designZeigen(e.design, e.farben);
+  modusZeigen(e.modus);
+  reiterAnwenden(e.reiter_aus);
   $("#zBetrag").value = e.sparziel ? eingabe(e.sparziel) : "";
   $("#zDatum").value = e.sparziel_datum || "";
+  // Budgets: je Ausgabenkategorie ein Feld, Ø der Kategorie als Platzhalter.
+  const schnitt = Object.fromEntries((mAktuell?.kategorien || []).map((k) => [k.pfad, k.schnitt]));
+  const budgets = e.budgets || {};
+  $("#budgetForm").innerHTML = konten.filter((k) => k.typ === "EXPENSE" && !k.platzhalter).map((k) =>
+    `<label><span style="display:flex;justify-content:space-between;gap:6px">${esc(kurz(k.pfad))}<span style="display:inline-flex;gap:4px;align-items:center;white-space:nowrap"><input type="checkbox" data-fix="${esc(k.pfad)}" style="width:auto;margin:0"${(e.fix_kategorien || []).includes(k.pfad) ? " checked" : ""}>fix</span></span><input data-pfad="${esc(k.pfad)}" inputmode="decimal" value="${budgets[k.pfad] ? eingabe(budgets[k.pfad]) : ""}" placeholder="${schnitt[k.pfad] ? `Ø ${eingabe(schnitt[k.pfad])}` : "kein Budget"}"></label>`).join("");
+});
+$("#budgetForm").onsubmit = sicher(async (e) => {
+  e.preventDefault();
+  const budgets = Object.fromEntries($$("#budgetForm input[data-pfad]").map((i) => [i.dataset.pfad, i.value.trim()]));
+  const fix_kategorien = $$("#budgetForm input[data-fix]:checked").map((i) => i.dataset.fix);
+  await api("api/einstellungen", json("PUT", { budgets, fix_kategorien }));
+  toast("Gespeichert");
+  await ladeMonat();
 });
 function optionenEltern() {
   $("#kEltern").innerHTML = konten.filter((k) => ["ASSET", "LIABILITY", "EXPENSE", "INCOME"].includes(k.typ))
@@ -1435,10 +2127,26 @@ function designZeigen(d, farben) {
   if (farben) for (const k of FARBNAMEN) html.style.setProperty(`--c-${k}`, farben[k]);
   $$("#designWahl button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.design === d)));
   $("#farbWahl").hidden = d !== "custom";
+  if (html.dataset.modus) modusZeigen(html.dataset.modus);
   const stil = getComputedStyle(html);
   $$("#farbWahl input").forEach((i) => (i.value = stil.getPropertyValue(`--c-${i.dataset.farbe}`).trim() || "#000000"));
 }
 const FARBNAMEN = ["bg", "card", "text", "akzent", "kontrast", "krit"];
+function modusZeigen(m) {
+  const html = document.documentElement;
+  if (html.dataset.modus && html.dataset.modus !== m) {
+    html.classList.add("modus-wechsel");
+    clearTimeout(modusZeigen.uhr);
+    modusZeigen.uhr = setTimeout(() => html.classList.remove("modus-wechsel"), 450);
+  }
+  html.dataset.modus = m;
+  $$("#modusWahl button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.modus === m)));
+  $("#modusHinweis").textContent = html.dataset.design === "custom" ? "Gilt für „Standard“; bei „Custom“ zählen deine eigenen Farben." : "";
+}
+$$("#modusWahl button").forEach((b) => (b.onclick = sicher(async () => {
+  modusZeigen(b.dataset.modus);  // sofort umschalten, dann speichern
+  await api("api/einstellungen", json("PUT", { modus: b.dataset.modus }));
+})));
 $$("#designWahl button").forEach((b) => (b.onclick = sicher(async () => {
   const e = await api("api/einstellungen", json("PUT", { design: b.dataset.design }));
   designZeigen(e.design, e.farben);
@@ -1493,7 +2201,185 @@ $("#neuForm").onsubmit = sicher(async (e) => {
 $("#importNeu").onchange = hochladen;
 $("#monat").onchange = sicher(async (e) => { aktMonat = e.target.value; await ladeMonat(); });
 $("#monat2").onchange = sicher(async (e) => { buchMonat = e.target.value; await ladeBuchungen(); });
+$("#katModus").onclick = (e) => {
+  const b = e.target.closest("button[data-modus]");
+  if (!b) return;
+  katModus = b.dataset.modus; localStorage.setItem("budget-katModus", katModus);
+  sicher(ladeMonat)();
+};
+$("#kat2").onchange = (e) => { buchKat = e.target.value; zeichneBuchungen(buchZeilen); };
+$("#monat2").addEventListener("change", () => { buchTag = ""; });
+// Von außen (Klick auf Kachel, Balken, Feld …): Buchungen eines Monats, gefiltert (Kategorie, Art, Konto), optional ein Tag.
+function zeigeBuchungen(monat, filter = "", tag = "") {
+  buchMonat = monat; buchKat = filter || ""; buchTag = tag || "";
+  if (![...$("#monat2").options].some((o) => o.value === monat)) $("#monat2").insertAdjacentHTML("beforeend", `<option value="${monat}">${mName(monat)}</option>`);
+  $("#monat2").value = monat;
+  kat2Fuellen();
+  zeige("buchungen");
+  scrollTo(0, 0);
+}
+// Einen Monat in der Übersicht öffnen (Klick auf eine Monatssäule o. Ä.).
+function monatZeigen(m) {
+  if (![...$("#monat").options].some((o) => o.value === m)) $("#monat").insertAdjacentHTML("beforeend", `<option value="${m}">${mName(m)}</option>`);
+  aktMonat = m; $("#monat").value = m;
+  zeige("uebersicht"); scrollTo(0, 0);
+  sicher(ladeMonat)();
+}
+const imMonat = () => aktMonat && aktMonat !== "gesamt";
+// Klicks in der Übersicht und unter Konten (die Inhalte werden neu gezeichnet, die Behälter bleiben).
+function klick(sel, f) {
+  $(sel).addEventListener("click", (e) => { const el = e.target.closest("[data-filter],[data-tag],[data-monat]"); if (el && $(sel).contains(el)) f(el.dataset); });
+  $(sel).addEventListener("keydown", (e) => { if (e.key !== "Enter") return; const el = e.target.closest("[data-filter],[data-tag],[data-monat]"); if (el) f(el.dataset); });
+}
+klick("#kacheln", (d) => imMonat() && zeigeBuchungen(aktMonat, d.filter));
+klick("#kategorien", (d) => imMonat() && zeigeBuchungen(aktMonat, d.filter));
+klick("#bFluss", (d) => imMonat() && zeigeBuchungen(aktMonat, d.filter));
+klick("#bKarte", (d) => imMonat() && zeigeBuchungen(aktMonat, d.filter));
+klick("#bPosten", (d) => zeigeBuchungen(d.tag.slice(0, 7), "art:ausgabe", d.tag));
+// Konto: der jüngste Monat (höchstens 12 zurück), in dem es Buchungen hat.
+const kontoZeigen = sicher(async (filter) => {
+  const x = filter.slice(6), passt = (n) => { const k = kurz(n || ""); return k === x || k.startsWith(`${x}:`); };
+  const monate = [...$("#monat2").options].map((o) => o.value).sort().reverse().slice(0, 12);
+  for (const m of monate) {
+    const { buchungen } = await api(`api/monat?m=${m}`);
+    if (buchungen.some((z) => passt(z.konto_name) || z.positionen.some((p) => passt(p.konto_name)))) return zeigeBuchungen(m, filter);
+  }
+  zeigeBuchungen(monate[0] || heute().slice(0, 7), filter);
+});
+klick("#kontoKacheln", (d) => kontoZeigen(d.filter));
+klick("#konten", (d) => kontoZeigen(d.filter));
 $$(".reiter button").forEach((b) => b.onclick = () => zeige(b.dataset.t));
+// Ausblendbare Reiter (siehe Kommentar an der Reiterleiste). Ohne Einstellung: in der Desktop-App aus, sonst alle an.
+const AUSBLENDBAR = $$(".reiter [data-ausblendbar]").map((b) => b.dataset.t);
+let reiterAus = [];
+function reiterAnwenden(aus) {
+  reiterAus = aus ?? (window.BUDGET_DESKTOP ? AUSBLENDBAR : []);
+  $$(".reiter [data-ausblendbar]").forEach((b) => b.hidden = reiterAus.includes(b.dataset.t));
+  $("#reiterForm").innerHTML = AUSBLENDBAR.map((t) => `<label style="display:inline-flex;gap:6px;align-items:center;margin-right:14px"><input type="checkbox" style="width:auto;margin:0" data-reiter="${t}"${reiterAus.includes(t) ? "" : " checked"}>${esc($(`.reiter [data-t="${t}"]`).textContent)}</label>`).join("");
+}
+$("#reiterForm").onchange = sicher(async () => {
+  const aus = $$("#reiterForm [data-reiter]").filter((i) => !i.checked).map((i) => i.dataset.reiter);
+  await api("api/einstellungen", json("PUT", { reiter_aus: aus }));
+  reiterAnwenden(aus);
+});
+
+// ---------- Import/Export (CSV im GnuCash-Format) ----------
+let eErste = "", iRoh = null;
+const tagText = (j, m, t) => `${j}-${String(m).padStart(2, "0")}-${String(t).padStart(2, "0")}`;
+const eParams = () => new URLSearchParams({ von: $("#eVon").value, bis: $("#eBis").value });
+function eAktualisieren() {
+  const p = eParams(), falsch = $("#eVon").value && $("#eBis").value && $("#eVon").value > $("#eBis").value;
+  p.set("format", $("#eFormat").value); p.set("datum", $("#eDatum").value);
+  $("#eLink").href = `api/daten/export?${p}`;
+  $("#eLink").download = `buchungen_${$("#eVon").value || "anfang"}_bis_${$("#eBis").value || "heute"}.csv`;
+  $("#eKnopf").disabled = falsch;
+  $("#eLink").style.pointerEvents = falsch ? "none" : "";
+  if (falsch) { $("#eAnzahl").textContent = "„Von“ liegt nach „Bis“."; return; }
+  clearTimeout(eAktualisieren.uhr);
+  eAktualisieren.uhr = setTimeout(sicher(async () => {
+    const z = await api(`api/daten/zaehlen?${eParams()}`);
+    $("#eAnzahl").textContent = `${z.anzahl} ${z.anzahl === 1 ? "Buchung" : "Buchungen"} im Zeitraum`
+      + ($("#eFormat").value === "einfach" ? " (Wertpapierbuchungen fehlen im zweiteiligen Format)" : "");
+  }), 150);
+}
+const datenLaden = sicher(async () => {
+  const z = await api("api/daten/zaehlen");
+  eErste = z.erste;
+  if (!$("#lVon").value) { $("#lVon").value = z.erste; $("#lBis").value = z.letzte; }
+  lPruefen();
+  if (!$("#eVon").value && !$("#eBis").value) { $("#eVon").value = tagText(+heute().slice(0, 4), +heute().slice(5, 7), 1); $("#eBis").value = heute(); }
+  eAktualisieren();
+});
+["#eVon", "#eBis", "#eFormat", "#eDatum"].forEach((s) => $(s).addEventListener("change", eAktualisieren));
+$("#eSpannen").onclick = (e) => {
+  const b = e.target.closest("[data-spanne]");
+  if (!b) return;
+  const j = +heute().slice(0, 4), m = +heute().slice(5, 7);
+  const vm = m === 1 ? [j - 1, 12] : [j, m - 1], ende = (jj, mm) => new Date(jj, mm, 0).getDate();
+  const [von, bis] = {
+    monat: [tagText(j, m, 1), heute()],
+    vormonat: [tagText(vm[0], vm[1], 1), tagText(vm[0], vm[1], ende(vm[0], vm[1]))],
+    jahr: [tagText(j, 1, 1), heute()],
+    vorjahr: [tagText(j - 1, 1, 1), tagText(j - 1, 12, 31)],
+    alles: [eErste, heute()],
+  }[b.dataset.spanne];
+  $("#eVon").value = von; $("#eBis").value = bis;
+  eAktualisieren();
+};
+const iZeile = (x) => `<tr><td><span class="ie-status ${x.status}">${{ neu: "neu", fehler: "Fehler", vorhanden: "schon drin" }[x.status]}</span></td>`
+  + `<td class="gedaempft" style="white-space:nowrap">${esc(/^\d{4}-/.test(x.datum) ? dmy(x.datum) : x.datum)}</td>`
+  + `<td>${esc(x.beschreibung)}<div class="splits">${x.splits.map((s) => `${esc(kurz(s.konto || "?"))} ${s.betrag == null ? "–" : esc(eur(s.betrag))}`).join(" · ")}</div>`
+  + `${x.grund && x.status === "fehler" ? `<div class="splits" style="color:var(--danger)">Zeile ${x.zeile}: ${esc(x.grund)}</div>` : ""}</td></tr>`;
+const iPruefen = sicher(async () => {
+  if (!iRoh) return;
+  const r = await api(`api/daten/pruefen?${new URLSearchParams({ von: $("#iVon").value, bis: $("#iBis").value })}`, { method: "POST", body: iRoh });
+  $("#iErgebnis").hidden = false;
+  $("#iZusammenfassung").innerHTML = `${r.format === "gnucash" ? "GnuCash-Buchungsexport" : "Zweiteilige Importdatei"}`
+    + (r.datei_von ? `, Buchungen vom ${dmy(r.datei_von)} bis ${dmy(r.datei_bis)}` : "") + ":<br>"
+    + `<b>${r.neu} neu</b> · ${r.vorhanden} schon im Buch`
+    + (r.fehler ? ` · <span style="color:var(--danger)">${r.fehler} mit Fehler (werden übersprungen)</span>` : "")
+    + (r.ausserhalb ? ` · ${r.ausserhalb} außerhalb des Zeitraums` : "");
+  $("#iBuchen").textContent = r.neu ? `${r.neu} ${r.neu === 1 ? "Buchung" : "Buchungen"} übernehmen` : "Nichts Neues zu übernehmen";
+  $("#iBuchen").disabled = !r.neu;
+  const offen = r.liste.filter((x) => x.status !== "vorhanden"), da = r.liste.filter((x) => x.status === "vorhanden");
+  $("#iListe").innerHTML = offen.map(iZeile).join("");
+  $("#iVorhandenBox").hidden = !da.length;
+  $("#iVorhandenTitel").textContent = `${r.vorhanden} schon im Buch anzeigen`;
+  $("#iVorhanden").innerHTML = da.map(iZeile).join("");
+  if (r.gekuerzt) $("#iListe").insertAdjacentHTML("beforeend", `<tr><td colspan="3" class="gedaempft">… und ${r.gekuerzt} weitere</td></tr>`);
+});
+$("#iDatei").onchange = sicher(async (e) => {
+  const f = e.target.files[0];
+  iRoh = f ? await f.arrayBuffer() : null;
+  $("#iErgebnis").hidden = true;
+  await iPruefen();
+});
+$("#iVon").onchange = $("#iBis").onchange = () => iPruefen();
+$("#iBuchen").onclick = sicher(async () => {
+  $("#iBuchen").disabled = true;
+  const r = await api(`api/daten/import?${new URLSearchParams({ von: $("#iVon").value, bis: $("#iBis").value })}`, { method: "POST", body: iRoh });
+  toast(`${r.gebucht} ${r.gebucht === 1 ? "Buchung" : "Buchungen"} übernommen`);
+  await ladeAlles();
+  await iPruefen();
+});
+
+// Zeitraum löschen: Vorschau mit Anzahl, dann zweimal klicken (der zweite Klick innerhalb von 5 s löscht).
+let lStand = null;
+const lParams = () => new URLSearchParams({ von: $("#lVon").value, bis: $("#lBis").value, eroeffnung: $("#lEroeffnung").checked ? "1" : "" });
+const lPruefen = sicher(async () => {
+  const k = $("#lKnopf");
+  k.classList.remove("scharf"); clearTimeout(lPruefen.uhr);
+  $("#lSichern").href = `api/daten/export?${new URLSearchParams({ von: $("#lVon").value, bis: $("#lBis").value, format: "gnucash", datum: "de" })}`;
+  $("#lSichern").download = `sicherung_${$("#lVon").value}_bis_${$("#lBis").value}.csv`;
+  lStand = null;
+  if (!$("#lVon").value || !$("#lBis").value || $("#lVon").value > $("#lBis").value) {
+    $("#lVorschau").textContent = $("#lVon").value && $("#lBis").value ? "„Von“ liegt nach „Bis“." : "Zeitraum wählen.";
+    k.disabled = true; k.textContent = "Löschen"; return;
+  }
+  lStand = await api(`api/daten/loeschen?${lParams()}`);
+  const teile = [[lStand.ausgaben, "Ausgaben"], [lStand.einnahmen, "Einnahmen"], [lStand.umbuchungen, "Umbuchungen"], [lStand.eroeffnung, "Anfangsbestände"]].filter(([n]) => n).map(([n, t]) => `${n} ${t}`);
+  $("#lVorschau").innerHTML = `<b>${lStand.anzahl} ${lStand.anzahl === 1 ? "Buchung" : "Buchungen"}</b> vom ${dmy($("#lVon").value)} bis ${dmy($("#lBis").value)}`
+    + (teile.length ? ` (${esc(teile.join(", "))})` : "") + (lStand.eroeffnung_bleibt ? `<span class="gedaempft">; ${lStand.eroeffnung_bleibt} Anfangsbestand bleibt</span>` : "");
+  k.disabled = !lStand.anzahl;
+  k.textContent = lStand.anzahl ? `${lStand.anzahl} ${lStand.anzahl === 1 ? "Buchung" : "Buchungen"} löschen` : "Nichts zu löschen";
+});
+["#lVon", "#lBis", "#lEroeffnung"].forEach((s) => $(s).addEventListener("change", lPruefen));
+$("#lKnopf").onclick = sicher(async () => {
+  const k = $("#lKnopf");
+  if (!lStand || !lStand.anzahl) return;
+  if (!k.classList.contains("scharf")) {
+    k.classList.add("scharf");
+    k.textContent = `Wirklich ${lStand.anzahl} löschen? Nochmal klicken`;
+    lPruefen.uhr = setTimeout(() => { k.classList.remove("scharf"); k.textContent = `${lStand.anzahl} ${lStand.anzahl === 1 ? "Buchung" : "Buchungen"} löschen`; }, 5000);
+    return;
+  }
+  clearTimeout(lPruefen.uhr);
+  k.disabled = true;
+  const r = await api("api/daten/loeschen", json("POST", { von: $("#lVon").value, bis: $("#lBis").value, anzahl: lStand.anzahl, eroeffnung: $("#lEroeffnung").checked }));
+  toast(`${r.geloescht} ${r.geloescht === 1 ? "Buchung" : "Buchungen"} gelöscht (altes Buch als Version gesichert)`);
+  await ladeAlles();
+  await Promise.all([lPruefen(), datenLaden()]);
+});
 
 // ---------- Bank ----------
 let gUhr;
@@ -1576,15 +2462,19 @@ $("#gAlle").onclick = sicher(async () => {
 });
 
 const start = sicher(async () => {
+  try { await starten(); } finally { requestAnimationFrame(() => document.documentElement.classList.add("bereit")); }
+});
+async function starten() {
   const { buch } = await api("api/status");
   $("#ersteinrichtung").hidden = buch;
   $("#app").hidden = !buch;
   if (!buch) return;
   await ladeAlles();
   formLeeren(); wLeeren();
+  api("api/einstellungen").then((e) => reiterAnwenden(e.reiter_aus)).catch(() => reiterAnwenden());
   zeige("uebersicht");
   api("api/bank").then((g) => { $("#bankReiter").textContent = g.umsaetze.length ? `Bank (${g.umsaetze.length})` : "Bank"; }).catch(() => {});
-});
+}
 start();
 </script>
 </body>

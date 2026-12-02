@@ -27,6 +27,7 @@ import budget  # noqa: E402
 import depot  # noqa: E402
 import ausgaben  # noqa: E402
 import bank  # noqa: E402
+import tresor  # noqa: E402
 
 NS = ('xmlns:gnc="http://www.gnucash.org/XML/gnc" xmlns:act="http://www.gnucash.org/XML/act" '
       'xmlns:book="http://www.gnucash.org/XML/book" xmlns:cd="http://www.gnucash.org/XML/cd" '
@@ -102,6 +103,60 @@ class Buchhaltung(Basis):
         salden = {k["pfad"]: k["saldo"] for k in budget.stand()["konten"]}
         self.assertEqual(salden["Aktiva:Girokonto"], 987654 + 85500 - 5000)
         self.assertEqual(salden["Aktiva:Depot:GEHEIMDEPOT"], 123456 + 5000)
+
+    def test_jahresuebersicht_je_monat(self):
+        buch.buchen("einnahme", "2026-10-30", "BAföG", GIRO, [{"konto": BAF, "betrag": 85500}])
+        buch.buchen("umbuchung", "2026-10-31", "Sparen", GIRO, [{"konto": DEPOT, "betrag": 5000}])
+        buch.buchen("ausgabe", "2026-11-03", "HIT", GIRO, [{"konto": LEB, "betrag": 1050}])
+        j = budget.jahr("2026")
+        okt, nov = j["monate"][9], j["monate"][10]
+        self.assertEqual((okt["einnahmen"], okt["ins_depot"], okt["uebrig"]), (85500, 5000, 85500))
+        self.assertEqual((nov["ausgaben"], nov["kategorien"]), (1050, {"Ausgaben:Lebensmittel": 1050}))
+        self.assertEqual((j["einnahmen"], j["ausgaben"], j["ins_depot"]), (85500, 1050, 5000))
+        self.assertEqual(len(j["monate"]), 12)
+        with self.assertRaises(buch.BuchFehler):
+            budget.jahr("26")
+        # Vermögen je Monatsende: Oktober enthält BAföG, November zusätzlich den Einkauf.
+        v = {x["monat"]: x["gesamt"] for x in j["vermoegen"]["monate"]}
+        self.assertEqual(v["2026-11"] - v["2026-10"], -1050)
+        self.assertEqual(nov["fest"] + nov["alltag"] + nov["gross"], 1050)
+
+    def test_tage_fix_verteilt(self):
+        budget.json_speichern(budget.EINSTELLUNGEN, {"fix_kategorien": ["Ausgaben:Lebensmittel"]})
+        buch.buchen("ausgabe", "2026-11-01", "Miete-Ersatz", GIRO, [{"konto": LEB, "betrag": 30000}])
+        budget.json_speichern(budget.EINSTELLUNGEN, {"fix_kategorien": []})
+        buch.buchen("ausgabe", "2026-11-05", "HIT", GIRO, [{"konto": LEB, "betrag": 1050}])
+        t = {x["datum"]: x for x in budget.tage("2026-11", 1)["tage"]}
+        # Ohne Fix-Kategorie zählt alles am Buchungstag: 300 € am 1., 10,50 € am 5.
+        self.assertEqual((t["2026-11-01"]["gross"], t["2026-11-05"]["alltag"], t["2026-11-03"]["fix"]), (30000, 1050, 0))
+        # Als Fixkosten markiert: 300 € / 30 Tage = 10 € an jedem Tag im November.
+        budget.json_speichern(budget.EINSTELLUNGEN, {"fix_kategorien": ["Ausgaben:Lebensmittel"]})
+        t = {x["datum"]: x for x in budget.tage("2026-11", 1)["tage"]}
+        self.assertEqual((t["2026-11-01"]["fix"], t["2026-11-03"]["fix"], t["2026-11-01"]["gross"]), (1035, 1035, 0))
+        # Daten reichen nur bis zur letzten Buchung (5.11.): Tage danach zählen nicht als 0 €,
+        # die Liste endet dort und Fixkosten zählen je Kategorie zu 5/30.
+        d = budget.tage("2026-11", 1)
+        self.assertEqual(d["tage"][-1]["datum"], "2026-11-05")
+        # „bis“ nach dem Datenstand rückt auf dessen Monat; vor der ersten Buchung beginnt nichts.
+        d3 = budget.tage("2027-02", 3)
+        self.assertEqual((d3["bis"], d3["von"], d3["tage"][-1]["datum"]), ("2026-11", "2026-11-01", "2026-11-05"))
+        self.assertEqual(d3["rand"], {"vor": []})  # vor dem 1.11. gibt es keine Daten
+        # Ansicht ab 1.12.: die 6 importierten Tage davor liefert „rand“ für den Ø der letzten 7 Tage.
+        buch.buchen("ausgabe", "2026-12-02", "Später", GIRO, [{"konto": LEB, "betrag": 100}])
+        self.assertEqual(len(budget.tage("2026-12", 1)["rand"]["vor"]), 6)
+        self.assertEqual([(x["pfad"], x["summe"]) for x in d["kategorien"]], [("Ausgaben:Lebensmittel", round(31050 * 5 / 30))])
+        # Monat und Jahr nennen die Fix-Kategorien für „Was dich ein Tag kostet“.
+        self.assertEqual(budget.monat("2026-11")["fix_kategorien"], ["Ausgaben:Lebensmittel"])
+        self.assertEqual(budget.jahr("2026")["fix_kategorien"], ["Ausgaben:Lebensmittel"])
+        self.assertEqual(budget.monat("gesamt")["fix_kategorien"], ["Ausgaben:Lebensmittel"])
+        with self.assertRaises(buch.BuchFehler):
+            budget.tage("2026-13", 1)
+
+    def test_budget_je_kategorie(self):
+        budget.json_speichern(budget.EINSTELLUNGEN, {"budgets": {"Ausgaben:Lebensmittel": 30000}})
+        buch.buchen("ausgabe", "2026-11-03", "HIT", GIRO, [{"konto": LEB, "betrag": 1050}])
+        k = {x["pfad"]: x for x in budget.monat("2026-11")["kategorien"]}
+        self.assertEqual(k["Ausgaben:Lebensmittel"]["budget"], 30000)
 
     def test_falsche_konten_abgelehnt(self):
         for art, k, p in (("ausgabe", GIRO, BAF), ("einnahme", GIRO, LEB), ("ausgabe", GIRO, AUSG), ("umbuchung", GIRO, GIRO)):
@@ -414,10 +469,20 @@ class Darstellung(Basis):
         self.assertEqual(anfrage(f"{self.url}/api/einstellungen", {"design": "bunt"}, "PUT")[0], 400)
         self.assertEqual(anfrage(f"{self.url}/api/einstellungen", {"farben": {"akzent": "red;x"}}, "PUT")[0], 400)
         self.assertEqual(anfrage(f"{self.url}/api/einstellungen", {"farben": {"fremd": "#000000"}}, "PUT")[0], 400)
+        # Ausgeblendete Reiter: nur die ausblendbaren, die Liste ersetzt die alte.
+        self.assertEqual(anfrage(f"{self.url}/api/einstellungen", {"reiter_aus": ["depot", "analyse"]}, "PUT")[0], 200)
+        self.assertEqual(anfrage(f"{self.url}/api/einstellungen", {"reiter_aus": ["konten"]}, "PUT")[0], 400)
         e = json.loads(anfrage(f"{self.url}/api/einstellungen")[1])
         self.assertEqual((e["design"], e["farben"], e["sparziel"]), ("standard", {"akzent": "#123456"}, 1000))
+        self.assertEqual(e["reiter_aus"], ["analyse", "depot"])
+        self.assertEqual(e["modus"], "dunkel")  # Vorgabe
         seite = anfrage(f"{self.url}/")[1]
-        self.assertIn('data-design="standard" style="--c-akzent: #123456;"', seite)
+        self.assertIn('data-design="standard" data-modus="dunkel" style="--c-akzent: #123456;"', seite)
+        # Hell/Dunkel: nur die zwei Werte, und die Seite kommt gleich im gewählten Modus.
+        self.assertEqual(anfrage(f"{self.url}/api/einstellungen", {"modus": "grau"}, "PUT")[0], 400)
+        self.assertEqual(anfrage(f"{self.url}/api/einstellungen", {"modus": "hell"}, "PUT")[0], 200)
+        self.assertIn('data-modus="hell"', anfrage(f"{self.url}/")[1])
+        self.assertEqual(json.loads(anfrage(f"{self.url}/api/einstellungen")[1])["farben"], {"akzent": "#123456"})
         anfrage(f"{self.url}/api/einstellungen", {"sparziel": "", "sparziel_datum": ""}, "PUT")
         self.assertEqual(json.loads(anfrage(f"{self.url}/api/einstellungen")[1])["farben"], {"akzent": "#123456"})
         anfrage(f"{self.url}/api/einstellungen", {"farben": None}, "PUT")
@@ -1063,7 +1128,7 @@ class ClaudeDesktop(Basis):
             {"jsonrpc": "2.0", "method": "notifications/initialized"},
             {"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "monatsauswertung", "arguments": {"monat": "2026-10"}}})) + "\n"
         r = subprocess.run(befehl, input=eingabe.encode(), capture_output=True, timeout=30,
-                           env={**os.environ, "BUDGET_DATA": str(TMP)})
+                           env={**os.environ, "BUDGET_DATA": str(TMP), "BUDGET_TRESOR": "0"})
         zeilen = [json.loads(z) for z in r.stdout.decode().splitlines()]
         self.assertEqual([z["id"] for z in zeilen], [1, 2], r.stderr.decode())
         self.assertFalse(zeilen[1]["result"]["isError"], zeilen[1])
@@ -1081,6 +1146,182 @@ class ClaudeDesktop(Basis):
         p.wait()
         p.stdout.close()
         self.assertGreater(gewartet, 0.8)
+
+
+
+try:
+    import cryptography  # noqa: F401
+    MIT_KRYPTO = True
+except ImportError:
+    MIT_KRYPTO = False
+
+
+@unittest.skipUnless(MIT_KRYPTO, "cryptography fehlt (nur das Desktop-Programm verschlüsselt)")
+class Verschluesselung(Basis):
+    def tearDown(self):
+        tresor.aktiv = False
+        tresor.sperren()
+
+    def test_alles_verschluesselt_und_gesperrt_unlesbar(self):
+        import tresor as t
+        budget.json_speichern(budget.EINSTELLUNGEN, {"sparziel": 100})
+        schluessel = t.neuer_schluessel()
+        t.aktiv = True
+        t.entsperren_mit(schluessel, buch.DATA)
+        self.assertGreaterEqual(t.alles_verschluesseln(buch.DATA), 2)
+        roh = buch.BUCH.read_bytes()
+        self.assertTrue(t.verschluesselt(roh))
+        self.assertNotIn(b"GEHEIM", roh)
+        self.assertNotIn(b"sparziel", budget.EINSTELLUNGEN.read_bytes())
+        # Entsperrt: Buchen und Lesen wie immer, auch alte Versionen landen verschlüsselt.
+        buch.buchen("ausgabe", "2026-11-03", "HIT", GIRO, [{"konto": LEB, "betrag": 1050}])
+        self.assertEqual(budget.monat("2026-11")["ausgaben"], 1050)
+        for v in buch.VERSIONEN.glob("*.gnucash"):
+            self.assertTrue(t.verschluesselt(v.read_bytes()))
+        # Gesperrt: weder lesen noch schreiben, auch nicht als Klartext.
+        t.sperren()
+        with self.assertRaises(t.Gesperrt):
+            buch.lesen()
+        with self.assertRaises(t.Gesperrt):
+            budget.json_speichern(budget.EINSTELLUNGEN, {"x": 1})
+        self.assertEqual(budget.design()["design"], budget.DESIGN_STANDARD)
+        # Falscher Schlüssel passt nicht, der richtige (auch als Text) schon.
+        with self.assertRaises(t.Gesperrt):
+            t.entsperren_mit(t.neuer_schluessel(), buch.DATA)
+        t.entsperren_mit(t.aus_text(t.als_text(schluessel)), buch.DATA)
+        self.assertEqual(json.loads(t.lesen(budget.EINSTELLUNGEN))["sparziel"], 100)
+
+    def test_gesperrt_gibt_423(self):
+        import tresor as t
+        t.aktiv = True
+        t.entsperren_mit(t.neuer_schluessel(), buch.DATA)
+        t.alles_verschluesseln(buch.DATA)
+        t.sperren()
+        basis = starten(budget.Handler)
+        code, _ = anfrage(f"{basis}/api/stand")
+        self.assertEqual(code, 423)
+        code, text = anfrage(f"{basis}/")
+        self.assertEqual(code, 200)
+
+    def test_klartext_dateien_bleiben_lesbar(self):
+        import tresor as t
+        t.aktiv = True
+        t.entsperren_mit(t.neuer_schluessel(), buch.DATA)
+        budget.json_speichern(buch.DATA / "instanz.json", {"port": 1})
+        t.alles_verschluesseln(buch.DATA)
+        self.assertEqual(json.loads((buch.DATA / "instanz.json").read_text()), {"port": 1})
+
+class CsvDaten(Basis):
+    """Import/Export als CSV im GnuCash-Format, auf den Tag genau."""
+
+    def setUp(self):
+        super().setUp()
+        import csvdaten
+        self.c = csvdaten
+        self.a = buch.buchen("ausgabe", "2026-11-03", "HIT; \"Markt\"", GIRO, [{"konto": LEB, "betrag": 1050, "memo": "Brot"}])
+        self.b = buch.buchen("ausgabe", "2026-11-04", "Bäcker", GIRO, [{"konto": LEB, "betrag": 320}])
+        self.d = buch.buchen("einnahme", "2026-11-30", "BAföG", GIRO, [{"konto": BAF, "betrag": 85500}])
+
+    def test_zahlen_und_daten_lesen(self):
+        from fractions import Fraction
+        self.assertEqual(self.c.zahl_lesen("-1.234,50"), Fraction(-246900, 200))
+        self.assertEqual(self.c.zahl_lesen("1234.5"), Fraction(24690, 20))
+        self.assertEqual(self.c.zahl_lesen("12,50 €"), Fraction(25, 2))
+        self.assertIsNone(self.c.zahl_lesen(""))
+        self.assertEqual(self.c.datum_lesen("03.11.2026"), date(2026, 11, 3))
+        self.assertEqual(self.c.datum_lesen("2026-11-03"), date(2026, 11, 3))
+        self.assertEqual(self.c.datum_lesen("11/03/2026"), date(2026, 11, 3))
+        self.assertEqual(self.c.zahl_text(Fraction(-1050, 100)), "-10,50")
+        self.assertEqual(self.c.zehner_bruch(Fraction(1, 8)), "125/1000")
+
+    def test_export_tagesgenau_und_wieder_einlesen(self):
+        text, n, _ = self.c.exportieren("2026-11-03", "2026-11-04")
+        zeilen = text.splitlines()
+        self.assertEqual(n, 2)
+        self.assertEqual(len(zeilen), 1 + 4)  # Kopf und je zwei Splits
+        self.assertTrue(zeilen[0].startswith('"Datum";"BuchungsID";"Nummer";"Beschreibung"'))
+        self.assertIn('"03.11.2026";"' + self.a + '"', text)
+        self.assertIn('"HIT; ""Markt"""', text)  # Trennzeichen und Anführungszeichen sauber maskiert
+        self.assertNotIn("BAföG", text)  # 30.11. liegt außerhalb
+        # Dieselbe Datei steht schon komplett im Buch.
+        r = self.c.pruefen(text.encode())
+        self.assertEqual((r["format"], r["neu"], r["vorhanden"], r["fehler"]), ("gnucash", 0, 2, 0))
+        # Eine Buchung löschen: beim Import kommt genau sie zurück, mit ihrer ID, Memo und Betrag.
+        buch.loeschen(self.a)
+        r = self.c.importieren(text.encode())
+        self.assertEqual((r["gebucht"], r["vorhanden"]), (1, 1))
+        _, liste = buch.lesen()
+        zurueck = next(b for b in liste if b["id"] == self.a)
+        self.assertEqual((zurueck["datum"], zurueck["beschreibung"]), ("2026-11-03", 'HIT; "Markt"'))
+        self.assertEqual(sorted((s["konto"], s["betrag"], s["memo"]) for s in zurueck["splits"]),
+                         sorted([(LEB, 1050, "Brot"), (GIRO, -1050, "")]))
+        self.assertEqual(self.c.importieren(text.encode())["gebucht"], 0)  # zweimal importieren bucht nichts doppelt
+        # Ohne Buchungs-ID (z. B. von Hand gebaut): Zeilen mit gleichen Angaben werden eine Buchung, solange sie
+        # noch nicht aufgeht; zwei gleiche, je für sich aufgehende Buchungen bleiben getrennt.
+        ohne = "\n".join([zeilen[0]] + [z.replace(f'"{self.b}"', '""').replace("04.11.2026", "07.11.2026")
+                                        for z in zeilen[1:] if self.b in z] * 2) + "\n"
+        r = self.c.pruefen(ohne.encode())
+        self.assertEqual((r["neu"], r["fehler"]), (2, 0))
+
+    def test_einfaches_format_wie_gnucash_import(self):
+        datei = ("Datum;Beschreibung;Notiz;Konto;Gegenkonto;Betrag\n"
+                 "2026-11-03;HIT;;Aktiva:Girokonto;Ausgaben:Lebensmittel;-10,50\n"      # steht schon drin
+                 "2026-11-05;Mensa;Karte;Aktiva:Girokonto;Ausgaben:Lebensmittel;-4,20\n"
+                 "2026-11-05;Mensa;Karte;Aktiva:Girokonto;Ausgaben:Lebensmittel;-4,20\n"  # zweimal am selben Tag: beides neu
+                 "2026-11-06;Kino;;Aktiva:Girokonto;Ausgaben:Freizeit;-9,00\n"           # Kategorie fehlt im Buch
+                 "2026-12-01;Später;;Aktiva:Girokonto;Ausgaben:Lebensmittel;-1,00\n").encode("utf-8")
+        r = self.c.pruefen(datei, "2026-11-01", "2026-11-30")
+        self.assertEqual((r["format"], r["neu"], r["vorhanden"], r["fehler"], r["ausserhalb"]), ("einfach", 2, 1, 1, 1))
+        self.assertIn("Ausgaben:Freizeit", next(x for x in r["liste"] if x["status"] == "fehler")["grund"])
+        self.assertEqual(self.c.importieren(datei, "2026-11-01", "2026-11-30")["gebucht"], 2)
+        _, liste = buch.lesen()
+        mensa = [b for b in liste if b["beschreibung"] == "Mensa"]
+        self.assertEqual([s["betrag"] for s in mensa[0]["splits"]], [-420, 420])
+        self.assertEqual(len(mensa), 2)
+        # Und das einfache Format exportiert genau so zurück (Betrag aus Sicht des Girokontos).
+        text, n, _ = self.c.exportieren("2026-11-05", "2026-11-05", "einfach", "iso")
+        self.assertEqual(text.splitlines(), ["Datum;Beschreibung;Notiz;Konto;Gegenkonto;Betrag"]
+                         + ["2026-11-05;Mensa;Karte;Aktiva:Girokonto;Ausgaben:Lebensmittel;-4,20"] * 2)
+
+    def test_fehlerhafte_dateien(self):
+        with self.assertRaises(buch.BuchFehler):
+            self.c.pruefen(b"a;b;c\n1;2;3\n")
+        with self.assertRaises(buch.BuchFehler):
+            self.c.exportieren("2026-12-01", "2026-11-01")
+        # Geht nicht auf: wird gemeldet, nicht gebucht.
+        text, _, _ = self.c.exportieren("2026-11-04", "2026-11-04")
+        kaputt = text.replace('"-3,20"', '"-3,00"')
+        buch.loeschen(self.b)
+        r = self.c.pruefen(kaputt.encode())
+        self.assertEqual((r["neu"], r["fehler"]), (0, 1))
+        self.assertEqual(self.c.importieren(kaputt.encode())["gebucht"], 0)
+
+    def test_schnittstelle(self):
+        url = starten(budget.Handler)
+        code, text = anfrage(f"{url}/api/daten/export?von=2026-11-01&bis=2026-11-30&format=einfach&datum=de")
+        self.assertEqual(code, 200)
+        self.assertEqual(len(text.splitlines()), 4)
+        self.assertEqual(json.loads(anfrage(f"{url}/api/daten/zaehlen?von=2026-11-04&bis=2026-11-30")[1])["anzahl"], 2)
+        req = urllib.request.Request(f"{url}/api/daten/pruefen?von=&bis=", data=text.encode(), method="POST")
+        with urllib.request.urlopen(req) as r:
+            self.assertEqual(json.loads(r.read())["vorhanden"], 3)
+
+    def test_zeitraum_loeschen(self):
+        v = self.c.loeschen_vorschau("2026-11-04", "2026-11-30")
+        self.assertEqual((v["anzahl"], v["ausgaben"], v["einnahmen"]), (2, 1, 1))
+        with self.assertRaises(buch.BuchFehler):  # Anzahl passt nicht zur Vorschau: nichts passiert
+            self.c.loeschen("2026-11-04", "2026-11-30", 3)
+        with self.assertRaises(buch.BuchFehler):
+            self.c.loeschen_vorschau("", "2026-11-30")
+        url = starten(budget.Handler)
+        self.assertEqual(json.loads(anfrage(f"{url}/api/daten/loeschen?von=2026-11-04&bis=2026-11-30")[1])["anzahl"], 2)
+        req = urllib.request.Request(f"{url}/api/daten/loeschen", method="POST",
+                                     data=json.dumps({"von": "2026-11-04", "bis": "2026-11-30", "anzahl": 2}).encode())
+        with urllib.request.urlopen(req) as r:
+            self.assertEqual(json.loads(r.read())["geloescht"], 2)
+        _, liste = buch.lesen()
+        self.assertEqual([b["id"] for b in liste if b["id"] in (self.a, self.b, self.d)], [self.a])
+        self.assertIn('cd:type="transaction">' + str(len(liste)) + "<", buch.buch_text())
 
 
 if __name__ == "__main__":

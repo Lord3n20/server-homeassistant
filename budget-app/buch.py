@@ -17,6 +17,8 @@ from fractions import Fraction
 from pathlib import Path
 from xml.sax.saxutils import escape
 
+import tresor
+
 DATA = Path(os.environ.get("BUDGET_DATA", "/data"))
 BUCH = DATA / "haushaltsbuch.gnucash"
 VERSIONEN = DATA / "versionen"
@@ -152,15 +154,18 @@ def monat_plus(d, monate, tag_im_monat):
 
 def json_laden(pfad, standard):
     try:
-        return json.loads(pfad.read_text())
+        return json.loads(tresor.lesen(pfad).decode("utf-8"))
     except FileNotFoundError:
         return standard
 
 
 def json_speichern(pfad, daten):
-    tmp = pfad.with_suffix(".tmp")
-    tmp.write_text(json.dumps(daten, ensure_ascii=False, indent=1))
-    os.replace(tmp, pfad)
+    tresor.schreiben(pfad, json.dumps(daten, ensure_ascii=False, indent=1).encode("utf-8"))
+
+
+def buch_text():
+    """Das Buch als Text (im Desktop-Programm entschlüsselt)."""
+    return tresor.lesen(BUCH).decode("utf-8")
 
 
 # ---------- Lesen ----------
@@ -221,7 +226,7 @@ def vorhanden():
 def lesen():
     if not vorhanden():
         raise BuchFehler("Es ist noch kein Haushaltsbuch importiert")
-    return auswerten(BUCH.read_text(encoding="utf-8"))
+    return auswerten(buch_text())
 
 
 # ---------- Schreiben ----------
@@ -235,9 +240,7 @@ def schreiben(neu):
         (VERSIONEN / f"haushaltsbuch-{stempel}.gnucash").write_bytes(BUCH.read_bytes())
         for alt in sorted(VERSIONEN.glob("haushaltsbuch-*.gnucash"))[:-MAX_VERSIONEN]:
             alt.unlink(missing_ok=True)
-    tmp = BUCH.with_suffix(".tmp")
-    tmp.write_text(neu, encoding="utf-8")
-    os.replace(tmp, BUCH)
+    tresor.schreiben(BUCH, neu.encode("utf-8"))
 
 
 def zaehler(text, art, plus):
@@ -333,7 +336,7 @@ def buchen(art, datum, beschreibung, konto_id, positionen, ersetzt=None):
     with lock:
         konten, _ = lesen()
         splits = splits_bauen(konten, art, konto_id, positionen)
-        text = BUCH.read_text(encoding="utf-8")
+        text = buch_text()
         if ersetzt:
             text = zaehler(text_ohne(text, ersetzt), "transaction", -1)
         neue_id = uuid.uuid4().hex
@@ -345,7 +348,7 @@ def buchen(art, datum, beschreibung, konto_id, positionen, ersetzt=None):
 
 def loeschen(buchung_id):
     with lock:
-        text = BUCH.read_text(encoding="utf-8") if vorhanden() else ""
+        text = buch_text() if vorhanden() else ""
         schreiben(zaehler(text_ohne(text, buchung_id), "transaction", -1))
 
 
@@ -386,7 +389,7 @@ def konto_anlegen(name, eltern_id, art="konto"):
                f"<act:commodity><cmdty:space>CURRENCY</cmdty:space><cmdty:id>EUR</cmdty:id></act:commodity>"
                f"<act:commodity-scu>100</act:commodity-scu>{slots}"
                f'<act:parent type="guid">{eltern_id}</act:parent></gnc:account>\n')
-        text = BUCH.read_text(encoding="utf-8")
+        text = buch_text()
         stelle = text.find("<gnc:transaction")
         stelle = stelle if stelle >= 0 else text.rfind("</gnc:book>")
         schreiben(zaehler(text[:stelle] + xml + text[stelle:], "account", 1))

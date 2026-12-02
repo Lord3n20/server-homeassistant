@@ -90,7 +90,8 @@ def im_hintergrund(isins):
 # ---------- Positionen ----------
 
 def ist_position(k):
-    return ":Depot:" in k["pfad"] and not k["platzhalter"] and k["typ"] in buch.VERMOEGEN_TYPEN
+    # Positionen unter „…:Depot:…“ oder ein einzelnes Konto „…:Depot“ ohne Unterkonten (flache Kontenstruktur).
+    return (":Depot:" in k["pfad"] or k["pfad"].endswith(":Depot")) and not k["platzhalter"] and k["typ"] in buch.VERMOEGEN_TYPEN
 
 
 def abgleichen(kurse):
