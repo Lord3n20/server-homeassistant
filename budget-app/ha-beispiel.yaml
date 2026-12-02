@@ -86,7 +86,7 @@ budget_ausgabe_vorschlagen:
 
 budget_einnahme_vorschlagen:
   alias: "Budget: Einnahme vorschlagen"
-  description: "Legt eine Einnahme (Lohn, BAföG, Erstattung von außen o. Ä.) als Vorschlag an und prüft Duplikate. Bucht noch nicht. Dem Nutzer zeigen und nach seinem OK mit budget_ausgabe_bestaetigen buchen. Gebuchte Einnahmen und Salden lassen sich nicht lesen."
+  description: "Legt eine Einnahme (Lohn, Erstattung von außen o. Ä.) als Vorschlag an und prüft Duplikate. Bucht noch nicht. Dem Nutzer zeigen und nach seinem OK mit budget_ausgabe_bestaetigen buchen. Gebuchte Einnahmen und Salden lassen sich nicht lesen."
   icon: mdi:cash-plus
   mode: parallel
   fields:
