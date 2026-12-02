@@ -20,8 +20,8 @@ Qwen3.6-35B-A3B (Apache-2.0) als GGUF `UD-IQ3_XXS` von unsloth (13,2 GB). Erreic
 | `experten_je_schicht` | 4 | Experten pro Schicht im RAM; der Rest kommt bei Bedarf von der SSD (nur Lesen). Mehr = schneller, aber mehr RAM (≈ 4,3 MB je Schritt über 40 Schichten). |
 | `leerlauf_minuten` | 10 | Danach wird die Engine beendet. |
 
-Gemessen auf dem Laptop mit 2 Kernen: 12 Bankumsätze einordnen ≈ 35 s, Monatsbericht ≈ 10 min, 2,5 GB RSS.
-Auf dem OptiPlex (i7-4770S, SATA-SSD) ist es langsamer; der Monatsbericht darf Stunden dauern.
+Gemessen mit 2 CPU-Kernen: 12 Bankumsätze einordnen ≈ 35 s, Monatsbericht ≈ 10 min, 2,5 GB RSS.
+Auf älterer Hardware ist es langsamer; der Monatsbericht darf Stunden dauern.
 
 ## Bauen
 

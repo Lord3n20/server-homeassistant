@@ -36,6 +36,7 @@ build_app() {
         -d build src/*.java
 
     { cat src/manifest.txt
+      if [ -s "$P/vendor.txt" ]; then echo "MIDlet-Vendor: $(head -n1 "$P/vendor.txt")"; else echo "MIDlet-Vendor: Lord3n20"; fi
       [ -n "$lines" ] && echo "$lines"
       [ -s "$P/$app-url.txt" ] && echo "$prefix-Url: $(tr -d '[:space:]' < "$P/$app-url.txt")"
       [ -s "$P/$app-key.txt" ] && echo "$prefix-Key: $(tr -d '[:space:]' < "$P/$app-key.txt")"

@@ -1,5 +1,5 @@
 name: "SchnellWeg routing-jobs"
-description: "Datenjobs für SchnellWeg: Fahrpläne, OSM-Ausschnitt der Region Aachen, Valhalla-Tiles, Fußwege, Suchliste ganz DE, Karte und RWTH-Gebäude (beendet sich selbst)"
+description: "Datenjobs für SchnellWeg: Fahrpläne, OSM-Ausschnitt der Region, Valhalla-Tiles, Fußwege, Suchliste ganz DE, Karte und Hochschulgebäude (beendet sich selbst)"
 version: "0.1.16"
 slug: "routing_jobs"
 url: "https://github.com/Lord3n20/SchnellWeg"

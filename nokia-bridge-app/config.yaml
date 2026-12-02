@@ -1,6 +1,6 @@
 name: "Nokia-Brücke"
 description: "Schlanke HTTP-Schnittstelle, damit ein altes Nokia (J2ME) das Dashboard anzeigen und schalten kann"
-version: "1.0.1"
+version: "1.1.0"
 slug: "nokia_bridge"
 arch:
   - aarch64
@@ -15,5 +15,13 @@ ports_description:
 watchdog: "tcp://[HOST]:[PORT:8080]"
 options:
   schluessel: ""
+  eintraege: []
+  radio_automationen: []
 schema:
   schluessel: "password?"
+  eintraege:
+    - art: list(H|R|G|T|S|L|B|M|W)
+      entitaet: str?
+      name: str?
+  radio_automationen:
+    - str

@@ -33,6 +33,7 @@ Everything personal goes into `nokia-s40-apps/private/`, which is excluded by `.
 |---|---|
 | `signal-url.txt`, `signal-key.txt` | URL and key of the Signal bridge, baked in as `SG-Url` / `SG-Key` |
 | `homeassistant-url.txt`, `homeassistant-key.txt` | the same for the Home Assistant bridge (`HA-Url` / `HA-Key`) |
+| `vendor.txt` | vendor name of the apps (optional, default `Lord3n20`); a phone treats another vendor as a different app |
 | `certificate/certificate.pem`, `certificate/key.pem` | own certificate for signing (optional) |
 | `gammu-bluetooth.rc` | gammu settings for uploading, template in `tools/gammu-bluetooth.rc.example` |
 
