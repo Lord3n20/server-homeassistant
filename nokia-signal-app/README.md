@@ -1,7 +1,7 @@
 # Nokia-Signal
 
 Home-Assistant-App, über die ein altes Nokia (getestet für 6303i classic, J2ME) Signal-Nachrichten
-lesen und schreiben sowie Bilder ansehen und senden kann. Die Handy-App liegt nicht in diesem Repo.
+lesen und schreiben sowie Bilder ansehen und senden kann.
 
 Die App koppelt sich mit [signal-cli](https://github.com/AsamK/signal-cli) als **verknüpftes Gerät**
 an ein bestehendes Signal-Konto, genau wie Signal Desktop. Das Handy mit Signal bleibt Hauptgerät.
@@ -93,4 +93,4 @@ Zeilenumbruch, danach der Inhalt. Weicht die Uhr des Handys mehr als 10 min ab, 
 Zeilenumbrüche in Texten kommen als Zeichen `0x1E`. Emoji werden zu Text-Smileys (`:)`, `<3`, `(Y)`),
 unbekannte zu `[?]`, weil die Schrift des Handys keine kennt.
 
-The phone side of this bridge is in [`nokia-s40-apps/`](../nokia-s40-apps).
+Die Handy-App liegt in [`nokia-s40-apps/`](../nokia-s40-apps).

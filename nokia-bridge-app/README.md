@@ -1,7 +1,7 @@
 # Nokia-Brücke
 
 Home-Assistant-App, über die ein altes Nokia (getestet: 6303i classic, J2ME) das Dashboard
-„Main“ anzeigen und schalten kann. Die Handy-App liegt nicht in diesem Repo.
+„Main“ anzeigen und schalten kann.
 
 Das Handy kann kein TLS 1.2, deshalb spricht die Brücke **nur HTTP** mit einem knappen
 Textformat. Damit das vertretbar bleibt:
@@ -52,4 +52,4 @@ eintraege:
     entitaet: light.beispiel
 ```
 
-The phone side of this bridge is in [`nokia-s40-apps/`](../nokia-s40-apps).
+Die Handy-App liegt in [`nokia-s40-apps/`](../nokia-s40-apps).
