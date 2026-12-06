@@ -29,5 +29,8 @@ configuration:
   par:
     name: Parallel requests
     description: More parallel requests use more RAM
+  web_zuhause:
+    name: Home (web)
+    description: "Latitude,longitude for departures near home in the panel and the HA map. Empty – none"
 network:
   8090/tcp: Routing API, expose only via the reverse proxy with client certificates

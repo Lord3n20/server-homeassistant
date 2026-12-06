@@ -29,5 +29,8 @@ configuration:
   par:
     name: Gleichzeitige Anfragen
     description: Mehr Anfragen gleichzeitig kosten mehr RAM
+  web_zuhause:
+    name: Zuhause (Web)
+    description: "Breite,Länge für „Abfahrten vor der Tür“ im Panel und in der HA-Karte. Leer – keine"
 network:
   8090/tcp: Routing-API, nur über den Reverse Proxy mit Client-Zertifikat freigeben
