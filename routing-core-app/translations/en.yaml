@@ -32,5 +32,8 @@ configuration:
   web_zuhause:
     name: Home (web)
     description: "Latitude,longitude for departures near home in the panel and the HA map. Empty – none"
+  web_nutzer:
+    name: Favourites in panel
+    description: "Certificate name (CN) of the device whose favourites the panel shows and edits. Empty – none"
 network:
   8090/tcp: Routing API, expose only via the reverse proxy with client certificates
