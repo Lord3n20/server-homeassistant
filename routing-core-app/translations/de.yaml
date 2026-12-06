@@ -32,5 +32,8 @@ configuration:
   web_zuhause:
     name: Zuhause (Web)
     description: "Breite,Länge für „Abfahrten vor der Tür“ im Panel und in der HA-Karte. Leer – keine"
+  web_nutzer:
+    name: Favoriten im Panel
+    description: "Zertifikatsname (CN) des Geräts, dessen Favoriten das Panel zeigt und ändert (D-57). Leer – keine"
 network:
   8090/tcp: Routing-API, nur über den Reverse Proxy mit Client-Zertifikat freigeben
