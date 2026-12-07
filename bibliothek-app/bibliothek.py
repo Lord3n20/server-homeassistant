@@ -44,6 +44,9 @@ FELDER = ("isbn", "titel", "untertitel", "autor", "verlag", "jahr", "seiten",
           "genre", "status", "oeffentlich", "notiz", "gelesen_am",
           "bewertung", "leihe", "leihe_person", "leihe_seit")
 MAX_COVER = 3 * 1024 * 1024
+MAX_ROHBILD = 15 * 1024 * 1024  # Bilder, die Claude schickt oder verlinkt, werden ohnehin verkleinert
+# Manche Bildserver (Discogs, Wikimedia) lehnen unbekannte Programme ab; dann zweiter Versuch so.
+BROWSER_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
 
 lock = threading.Lock()
 letzte_veroeffentlichung = {"zeit": None, "fehler": None}
@@ -91,10 +94,20 @@ def isbn_normalisieren(text):
 
 # ---------- Netz ----------
 
-def holen(url, timeout=15):
-    req = urllib.request.Request(url, headers={"User-Agent": UA})
+def holen(url, timeout=15, max_bytes=MAX_COVER, ua=UA):
+    req = urllib.request.Request(url, headers={"User-Agent": ua, "Accept": "*/*"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
-        return r.read(MAX_COVER + 1), r.headers.get("Content-Type", "")
+        return r.read(max_bytes + 1), r.headers.get("Content-Type", "")
+
+
+def bild_laden(url, max_bytes=MAX_COVER, timeout=15):
+    """Bild abrufen; bei 401/403/429 noch einmal mit Browser-Kennung."""
+    try:
+        return holen(url, timeout, max_bytes)[0]
+    except urllib.error.HTTPError as ex:
+        if ex.code not in (401, 403, 429):
+            raise
+        return holen(url, timeout, max_bytes, BROWSER_UA)[0]
 
 
 def bildtyp(daten):
@@ -109,7 +122,7 @@ def bildtyp(daten):
 
 def bild_holen(url):
     try:
-        daten, _ = holen(url)
+        daten = bild_laden(url)
     except (urllib.error.URLError, OSError, ValueError):
         return None
     # Platzhalterbilder (1×1 o. Ä.) sind winzig.
@@ -448,7 +461,7 @@ def bild_aufbereiten(daten, zuschnitt=None, max_kante=600):
     if zuschnitt:
         try:
             l, o, w, h = (float(zuschnitt[k]) for k in ("links", "oben", "breite", "hoehe"))
-        except (KeyError, TypeError, ValueError):
+        except (KeyError, TypeError, ValueError, AttributeError):
             raise ValueError("zuschnitt braucht links, oben, breite, hoehe in Prozent")
         if not (0 <= l < 100 and 0 <= o < 100 and 1 <= w <= 100 and 1 <= h <= 100 and l + w <= 100.5 and o + h <= 100.5):
             raise ValueError("zuschnitt liegt außerhalb des Bildes (Prozentwerte 0–100)")
@@ -475,11 +488,11 @@ def bild_von_claude(a):
         if not url.startswith("https://"):
             raise ValueError("url muss mit https:// beginnen")
         try:
-            daten, _ = holen(url, timeout=20)
+            daten = bild_laden(url, MAX_ROHBILD, timeout=30)
         except (urllib.error.URLError, OSError) as ex:
-            raise ValueError(f"Bild nicht abrufbar: {ex}")
-        if len(daten) > MAX_COVER:
-            raise ValueError("Bild ist größer als 3 MB")
+            raise ValueError(f"Bild unter dieser Adresse nicht abrufbar ({ex}) – andere Adresse versuchen")
+        if len(daten) > MAX_ROHBILD:
+            raise ValueError("Bild ist größer als 15 MB")
     else:
         raise ValueError("bild_base64 oder url angeben")
     return bild_aufbereiten(daten, a.get("zuschnitt"))
@@ -618,6 +631,36 @@ def buch_aendern(buch_id, eingabe):
     return buch
 
 
+def buch_loeschen(buch_id):
+    """Buch samt Cover löschen → gelöschtes Buch. Wirft KeyError."""
+    with lock:
+        buecher = laden()
+        buch = next((b for b in buecher if b["id"] == buch_id), None)
+        if not buch:
+            raise KeyError("Buch nicht gefunden")
+        buecher.remove(buch)
+        if buch.get("cover"):
+            (COVER / buch["cover"]).unlink(missing_ok=True)
+        nach_aenderung(buecher)
+    return buch
+
+
+def buch_cover_suchen(buch_id):
+    """Cover per ISBN bei DNB/Open Library suchen → Buch. Wirft KeyError/ValueError/LookupError."""
+    with lock:
+        buecher = laden()
+        buch = next((b for b in buecher if b["id"] == buch_id), None)
+        if not buch:
+            raise KeyError("Buch nicht gefunden")
+        if not buch.get("isbn"):
+            raise ValueError("Ohne ISBN kann ich kein Cover suchen – lade eins hoch")
+        isbn = buch["isbn"]
+        if not cover_suchen(buch, [cover_url_dnb(isbn), f"https://covers.openlibrary.org/b/isbn/{isbn}-L.jpg?default=false"]):
+            raise LookupError("Kein Cover gefunden")
+        nach_aenderung(buecher)
+    return buch
+
+
 # ---------- Website ----------
 
 def website_ordner():
@@ -744,20 +787,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self.antwort(200, {"buch": buch, "neu": neu})
             m = re.fullmatch(r"/api/buecher/(\w+)/cover-suchen", p)
             if m:
-                with lock:
-                    buecher = laden()
-                    buch = next((b for b in buecher if b["id"] == m.group(1)), None)
-                    if not buch:
-                        return self.fehler(404, "Buch nicht gefunden")
-                    if not buch.get("isbn"):
-                        return self.fehler(400, "Ohne ISBN kann ich kein Cover suchen – lade eins hoch")
-                    isbn = buch["isbn"]
-                    gefunden = cover_suchen(buch, [cover_url_dnb(isbn), f"https://covers.openlibrary.org/b/isbn/{isbn}-L.jpg?default=false"])
-                    if gefunden:
-                        nach_aenderung(buecher)
-                if not gefunden:
-                    return self.fehler(404, "Kein Cover gefunden")
-                return self.antwort(200, {"buch": buch})
+                try:
+                    return self.antwort(200, {"buch": buch_cover_suchen(m.group(1))})
+                except KeyError:
+                    return self.fehler(404, "Buch nicht gefunden")
+                except LookupError as ex:
+                    return self.fehler(404, str(ex))
             if p == "/api/veroeffentlichen":
                 with lock:
                     nach_aenderung(laden())
@@ -811,15 +846,10 @@ class Handler(BaseHTTPRequestHandler):
         m = re.fullmatch(r"/api/buecher/(\w+)", self.pfad().path)
         if not m:
             return self.fehler(404, "Nicht gefunden")
-        with lock:
-            buecher = laden()
-            buch = next((b for b in buecher if b["id"] == m.group(1)), None)
-            if not buch:
-                return self.fehler(404, "Buch nicht gefunden")
-            buecher.remove(buch)
-            if buch.get("cover"):
-                (COVER / buch["cover"]).unlink(missing_ok=True)
-            nach_aenderung(buecher)
+        try:
+            buch_loeschen(m.group(1))
+        except KeyError:
+            return self.fehler(404, "Buch nicht gefunden")
         self.antwort(200, {"ok": True})
 
 

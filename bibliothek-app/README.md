@@ -58,7 +58,9 @@ MCP-Server an, den der Sammel-Connector „Claude Server (MCP)“ mit diesem Tok
 `platte_hinzufuegen` (verlangt eine Preisschätzung mit Spanne und Begründung), `platte_aendern`
 und `platte_cover_setzen` / `buch_cover_setzen` (Bild als https-Adresse oder Base64, z. B. ein
 Foto; Claude gibt den Ausschnitt in Prozent mit, die App dreht nach EXIF, schneidet zu und verkleinert
-mit Pillow auf 600 px). Löschen bleibt dem Panel vorbehalten. Ohne Token ist `/mcp` aus.
+mit Pillow auf 600 px). Außerdem `buch_cover_suchen`, `platte_cover_vorschlaege`, `buch_loeschen`, `platte_loeschen` und
+`website_aktualisieren` – MCP kann damit alles, was das Panel kann. Bildadressen, die das Programm
+abweisen (Discogs, Wikimedia), werden ein zweites Mal mit Browser-Kennung geholt; Fehler stehen im Log. Ohne Token ist `/mcp` aus.
 
 ## Lokal testen
 

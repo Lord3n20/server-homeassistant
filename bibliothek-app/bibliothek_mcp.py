@@ -6,6 +6,7 @@ Ohne Token ist der Endpunkt aus. Nach außen ist Port 8099 nicht freigegeben.
 """
 import hmac
 import json
+import traceback
 
 import bibliothek as b
 import platten as pl
@@ -52,6 +53,10 @@ def t_auflisten(a):
         buecher = [x for x in buecher if a["autor"].lower() in (x.get("autor") or "").lower()]
     if a.get("leihe"):
         buecher = [x for x in buecher if x.get("leihe") == a["leihe"]]
+    if "oeffentlich" in a:
+        buecher = [x for x in buecher if bool(x.get("oeffentlich")) == bool(a["oeffentlich"])]
+    if a.get("bewertet"):
+        buecher = [x for x in buecher if (x.get("bewertung") or 0) > 0]
     gesamt = len(buecher)
     limit = max(1, min(int(a.get("limit") or 100), 500))
     return {"gesamt_im_regal": sum(zaehler.values()), "nach_status": zaehler,
@@ -112,6 +117,8 @@ TOOLS = [
              "status": {"type": "string", "enum": list(b.STATUS)},
              "genre": {"type": "string"}, "autor": {"type": "string"},
              "leihe": {"type": "string", "enum": ["verliehen", "geliehen"]},
+             "oeffentlich": {"type": "boolean", "description": "false = nur die auf der Website ausgeblendeten"},
+             "bewertet": {"type": "boolean", "description": "nur Bücher mit Sternen"},
              "limit": {"type": "integer", "minimum": 1, "maximum": 500, "default": 100}})),
     ("buch_details", t_details, True, "Alle Angaben zu einem Buch (inkl. Notiz, ISBN, Ausleihe).",
      schema({"id": {"type": "string"}}, ["id"])),
@@ -169,6 +176,15 @@ def t_p_auflisten(a):
         platten = [x for x in platten if (x.get("genre") or "").lower() == a["genre"].lower()]
     if a.get("ohne_preis"):
         platten = [x for x in platten if not x.get("preis")]
+    sortierung = a.get("sortierung") or "kuenstler"
+    if sortierung == "wert":
+        platten.sort(key=lambda x: -(x.get("preis") or 0))
+    elif sortierung == "jahr":
+        platten.sort(key=lambda x: x.get("jahr") or "9999")
+    elif sortierung == "neu":
+        platten.sort(key=lambda x: x.get("hinzugefuegt") or "", reverse=True)
+    elif sortierung == "titel":
+        platten.sort(key=lambda x: (x.get("titel") or "").lower())
     limit = max(1, min(int(a.get("limit") or 100), 500))
     return {"anzahl": len(alle), "gesamtwert_eur": pl.gesamtwert(alle),
             "ohne_preis": sum(1 for x in alle if not x.get("preis")),
@@ -219,6 +235,7 @@ TOOLS += [
      schema({"suche": {"type": "string", "description": "Text in Künstler, Titel, Label, Katalognummer, Barcode, Genre, Notiz"},
              "genre": {"type": "string"},
              "ohne_preis": {"type": "boolean", "description": "nur Platten ohne Preisschätzung"},
+             "sortierung": {"type": "string", "enum": ["kuenstler", "titel", "wert", "jahr", "neu"], "default": "kuenstler"},
              "limit": {"type": "integer", "minimum": 1, "maximum": 500, "default": 100}})),
     ("platte_details", t_p_details, True, "Alle Angaben zu einer Platte (inkl. Preisbegründung, Kaufpreis, Notiz).",
      schema({"id": {"type": "string"}}, ["id"])),
@@ -259,6 +276,41 @@ def t_buch_cover(a):
     return {"ok": True, "id": buch["id"], "titel": buch.get("titel"), "cover_bytes": len(daten)}
 
 
+def t_buch_loeschen(a):
+    buch = b.buch_loeschen(a.get("id"))
+    return {"geloescht": True, "id": buch["id"], "titel": buch.get("titel"), "autor": buch.get("autor")}
+
+
+def t_platte_loeschen(a):
+    with pl.lock:
+        p = dict(pl.finden(pl.laden(), a.get("id")))
+    pl.platte_loeschen(a.get("id"))
+    return {"geloescht": True, "id": p["id"], "titel": p.get("titel"), "kuenstler": p.get("kuenstler")}
+
+
+def t_buch_cover_suchen(a):
+    buch = b.buch_cover_suchen(a.get("id"))
+    return {"ok": True, "id": buch["id"], "titel": buch.get("titel")}
+
+
+def t_platte_cover_vorschlaege(a):
+    with pl.lock:
+        p = dict(pl.finden(pl.laden(), a.get("id")))
+    return {"vorschlaege": [{"quelle": v["quelle"], "url": v["gross"]} for v in pl.cover_vorschlaege(p)],
+            "hinweis": "Einen davon mit platte_cover_setzen (url) übernehmen."}
+
+
+def t_website(a):
+    with b.lock:
+        buecher = b.laden()
+        b.nach_aenderung(buecher)
+    v = b.letzte_veroeffentlichung
+    if v.get("fehler"):
+        raise ValueError(f"Website konnte nicht aktualisiert werden: {v['fehler']}")
+    return {"ok": True, "buecher_auf_website": sum(1 for x in buecher if x.get("oeffentlich")),
+            "datei": f"/media/{b.website_ordner()[1]}/buecher.json"}
+
+
 def t_platte_cover(a):
     p = pl.cover_hochladen(a.get("id"), b.bild_von_claude(a))
     return {"ok": True, "id": p["id"], "titel": p.get("titel")}
@@ -268,15 +320,16 @@ COVER_ARGS = {
     "id": {"type": "string"},
     "url": {"type": "string", "description": "https-Adresse des Bildes (bis 3 MB)"},
     "bild_base64": {"type": "string",
-                    "description": "Das Bild selbst als Base64 (JPEG/PNG/WebP), z. B. ein Foto, das Enzo geschickt hat. "
-                                   "Vorher möglichst auf ca. 1000 px verkleinern."},
+                    "description": "Das Bild selbst als Base64 (JPEG/PNG/WebP, ohne oder mit data:-Präfix), z. B. ein "
+                                   "Foto aus dem Chat. Vorher in der Code-Ausführung auf höchstens 800 px verkleinern "
+                                   "(JPEG, Qualität 80), damit die Übergabe klein bleibt."},
     "zuschnitt": {"type": "object", "additionalProperties": False,
                   "description": "Ausschnitt in Prozent des Originalbilds (nach EXIF-Drehung). Weglassen = ganzes Bild.",
                   "properties": {"links": {"type": "number"}, "oben": {"type": "number"},
                                  "breite": {"type": "number"}, "hoehe": {"type": "number"}},
                   "required": ["links", "oben", "breite", "hoehe"]},
 }
-COVER_HINWEIS = ("Entweder url oder bild_base64. Ist das Bild ein Foto (Hand, Tisch, Regal, schräger Rand im Bild), "
+COVER_HINWEIS = ("Entweder url (auch Discogs-/Wikipedia-Bildadressen gehen) oder bild_base64. Ist das Bild ein Foto (Hand, Tisch, Regal, schräger Rand im Bild), "
                  "selbst den Ausschnitt bestimmen und als zuschnitt mitgeben, sodass nur das Cover bleibt. "
                  "Die App dreht nach EXIF, schneidet zu und verkleinert auf 600 px.")
 
@@ -287,13 +340,30 @@ TOOLS += [
     ("buch_cover_setzen", t_buch_cover, False,
      "Cover eines Buchs setzen oder ersetzen (Hochformat, etwa 2:3, nur die Vorderseite). " + COVER_HINWEIS,
      schema(COVER_ARGS, ["id"])),
+    ("buch_cover_suchen", t_buch_cover_suchen, False,
+     "Cover eines Buchs automatisch per ISBN bei DNB und Open Library suchen und setzen.",
+     schema({"id": {"type": "string"}}, ["id"])),
+    ("platte_cover_vorschlaege", t_platte_cover_vorschlaege, True,
+     "Cover-Kandidaten einer Platte von MusicBrainz (Pressung/Album), Deezer und iTunes auflisten (setzt nichts).",
+     schema({"id": {"type": "string"}}, ["id"])),
+    ("buch_loeschen", t_buch_loeschen, False,
+     "Buch endgültig aus der Bibliothek löschen (samt Cover; verschwindet auch von der Website). "
+     "Nur auf ausdrücklichen Wunsch von Enzo.",
+     schema({"id": {"type": "string"}}, ["id"])),
+    ("platte_loeschen", t_platte_loeschen, False,
+     "Platte endgültig aus der Sammlung löschen (samt Cover). Nur auf ausdrücklichen Wunsch von Enzo.",
+     schema({"id": {"type": "string"}}, ["id"])),
+    ("website_aktualisieren", t_website, False,
+     "buecher.json für die Website neu schreiben (passiert nach jeder Änderung ohnehin automatisch).",
+     schema({})),
 ]
+DESTRUKTIV = {"buch_loeschen", "platte_loeschen"}
 NACH_NAME = {t[0]: t for t in TOOLS}
 
 
 def tool_liste():
     return [{"name": n, "description": d, "inputSchema": s,
-             "annotations": {"readOnlyHint": nur_lesen, "destructiveHint": False, "openWorldHint": False}}
+             "annotations": {"readOnlyHint": nur_lesen, "destructiveHint": n in DESTRUKTIV, "openWorldHint": False}}
             for n, _, nur_lesen, d, s in TOOLS]
 
 
@@ -306,7 +376,11 @@ def tool_aufrufen(name, argumente):
         return {"content": [{"type": "text", "text": json.dumps(ergebnis, ensure_ascii=False)}]}
     except (ValueError, KeyError, LookupError, TypeError) as ex:
         text = ex.args[0] if ex.args else str(ex)
+        print(f"MCP {name}: {text}")
         return {"content": [{"type": "text", "text": f"Fehler: {text}"}], "isError": True}
+    except Exception as ex:  # nichts soll als stummer 500er beim Hub enden
+        traceback.print_exc()
+        return {"content": [{"type": "text", "text": f"Fehler in der App: {type(ex).__name__}: {ex}"}], "isError": True}
 
 
 # ---------- JSON-RPC ----------
@@ -326,7 +400,7 @@ def bearbeiten(nachricht):
         gewuenscht = p.get("protocolVersion")
         return ok({"protocolVersion": gewuenscht if gewuenscht in VERSIONEN else VERSIONEN[0],
                    "capabilities": {"tools": {"listChanged": False}},
-                   "serverInfo": {"name": "bibliothek", "version": "1.7.0"},
+                   "serverInfo": {"name": "bibliothek", "version": "1.8.0"},
                    "instructions": "Enzos private Bibliothek: Bücherregal (Lesestatus, Bewertung, Ausleihe) und "
                                    "Schallplattensammlung (Pressung, Zustand, geschätzter Wert in Euro). "
                                    "Platten: erst platten_katalog_suchen, dann platte_hinzufuegen mit mbid und "

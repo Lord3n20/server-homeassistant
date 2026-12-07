@@ -24,7 +24,7 @@ PLATTEN = b.DATA / "platten.json"
 SEITE = b.PANEL.with_name("platten.html")
 MB = "https://musicbrainz.org/ws/2/"
 ZUSTAND = ("", "M", "NM", "VG+", "VG", "G+", "G", "F", "P")
-MB_UA = "Bibliothek-HA-App/1.7 (private Plattensammlung)"
+MB_UA = "Bibliothek-HA-App/1.8 (private Plattensammlung)"
 FELDER = ("kuenstler", "titel", "ausgabe", "label", "katalognummer", "jahr", "land", "format", "genre",
           "barcode", "mbid", "zustand_platte", "zustand_huelle", "preis", "preis_spanne",
           "preis_begruendung", "preis_stand", "kaufpreis", "notiz", "bewertung")
