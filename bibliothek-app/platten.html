@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Platten</title>
+<style>
+  :root {
+    --bg: #f4f5f7; --card: #fff; --text: #1c1f23; --muted: #69707a; --line: #dfe2e6;
+    --accent: #03a9f4; --accent-soft: rgba(3, 169, 244, 0.12); --danger: #db4437;
+    --lese: #ff9800; --gelesen: #43a047; --ungelesen: #8a919a; --stern: #f5a623; --geliehen: #8e24aa;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #111315; --card: #1c1e21; --text: #e3e5e8; --muted: #9aa1a9; --line: #2e3236;
+      --accent-soft: rgba(3, 169, 244, 0.18); --geliehen: #ce93d8; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 1.5rem; margin: 4px 0 2px; }
+  h2 { font-size: 1.05rem; margin: 0 0 12px; }
+  .sub { color: var(--muted); font-size: 0.85rem; margin: 0 0 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  input, select, textarea { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-width: 0; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  button { border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+  button.primaer { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.gefahr { color: var(--danger); }
+  button:disabled { opacity: 0.5; cursor: default; }
+  .reiter { display: flex; gap: 4px; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
+  .reiter button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 8px 12px; color: var(--muted); }
+  .reiter button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+  .zeile { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .zeile > input { flex: 1 1 180px; }
+  .raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+  .raster label, dialog label { display: grid; gap: 4px; font-size: 0.8rem; color: var(--muted); }
+  .raster label input, dialog label input, dialog label textarea { color: var(--text); font-size: 0.95rem; }
+  .hinweis { color: var(--muted); font-size: 0.85rem; margin: 10px 0 0; }
+  .meldung { margin: 10px 0 0; font-size: 0.9rem; }
+  .meldung.fehler { color: var(--danger); }
+  video { width: 100%; max-height: 260px; border-radius: 8px; background: #000; margin-top: 10px; object-fit: cover; }
+  .treffer { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+  .treffer li { display: flex; gap: 12px; align-items: center; padding: 8px; border: 1px solid var(--line); border-radius: 8px; }
+  .treffer .info { flex: 1; min-width: 0; }
+  .treffer .info small { color: var(--muted); display: block; }
+  .mini { width: 40px; height: 60px; object-fit: cover; border-radius: 3px; background: var(--line); flex: 0 0 40px; }
+  .werkzeug { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .werkzeug input { flex: 1 1 200px; }
+  .zaehler { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.85rem; color: var(--muted); margin-bottom: 10px; }
+  .liste { list-style: none; margin: 0; padding: 0; }
+  .liste li { display: flex; gap: 12px; align-items: center; padding: 10px 4px; border-top: 1px solid var(--line); }
+  .liste li:first-child { border-top: 0; }
+  .liste .info { flex: 1; min-width: 0; cursor: pointer; }
+  .liste .titel { font-weight: 600; }
+  .liste .autor, .liste .klein { color: var(--muted); font-size: 0.85rem; }
+  .liste li.ausgeblendet .info, .liste li.ausgeblendet .mini { opacity: 0.5; }
+  .aktionen { display: flex; gap: 8px; align-items: center; flex: 0 0 auto; }
+  .website { padding: 6px 9px; font-size: 0.8rem; color: var(--muted); }
+  .website[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .genre { display: inline-block; font-size: 0.75rem; padding: 0 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); margin-right: 6px; }
+  .status { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; flex: 0 0 auto; }
+  .status button { border: 0; border-radius: 0; padding: 6px 9px; font-size: 0.8rem; background: none; color: var(--muted); }
+  .status button + button { border-left: 1px solid var(--line); }
+  .status button[aria-pressed="true"][data-s="lese"] { background: var(--lese); color: #fff; }
+  .status button[aria-pressed="true"][data-s="gelesen"] { background: var(--gelesen); color: #fff; }
+  .status button[aria-pressed="true"][data-s="ungelesen"] { background: var(--ungelesen); color: #fff; }
+  .sterne { display: inline-flex; flex: 0 0 auto; }
+  .sterne button { border: 0; background: none; padding: 2px 1px; font-size: 1.05rem; line-height: 1; color: var(--line); }
+  .sterne button.an { color: var(--stern); }
+  .leihe { display: inline-block; font-size: 0.75rem; padding: 0 8px; border-radius: 999px; margin-right: 6px; }
+  .leihe.verliehen { background: rgba(219, 68, 55, 0.14); color: var(--danger); }
+  .leihe.geliehen { background: rgba(142, 36, 170, 0.14); color: var(--geliehen); }
+  .leihe button { border: 0; background: none; padding: 0 0 0 6px; font-size: 0.75rem; color: inherit; text-decoration: underline; }
+  .leer { color: var(--muted); padding: 20px 0; text-align: center; }
+  dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--text); padding: 0; width: min(560px, calc(100vw - 24px)); }
+  dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
+  dialog form { padding: 18px; display: grid; gap: 10px; }
+  dialog .zwei { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  dialog .cover-zeile { display: flex; gap: 14px; align-items: center; }
+  dialog .cover-zeile img, dialog .cover-zeile .ohne { width: 70px; height: 105px; object-fit: cover; border-radius: 4px; background: var(--line); }
+  dialog .knoepfe { display: flex; gap: 8px; justify-content: space-between; flex-wrap: wrap; margin-top: 6px; }
+  .check { display: flex !important; align-items: center; gap: 8px; color: var(--text) !important; font-size: 0.95rem !important; }
+  #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--text); color: var(--bg);
+    padding: 10px 16px; border-radius: 8px; font-size: 0.9rem; opacity: 0; transition: opacity 0.2s; pointer-events: none; max-width: 90vw; }
+  #toast.an { opacity: 1; }
+  @media (max-width: 600px) {
+    .liste li { flex-wrap: wrap; }
+    .liste .aktionen { margin-left: 52px; flex-wrap: wrap; }
+    dialog .zwei { grid-template-columns: 1fr; }
+  }
+  .seiten { margin-bottom: 8px; }
+  .seiten a { padding: 8px 12px; color: var(--muted); text-decoration: none; border-bottom: 2px solid transparent; }
+  .seiten a[aria-current] { color: var(--accent); border-bottom-color: var(--accent); }
+  .mini.quadrat { width: 56px; height: 56px; flex: 0 0 56px; }
+  .treffer .mini.quadrat { width: 48px; height: 48px; flex: 0 0 48px; }
+  dialog .cover-zeile img, dialog .cover-zeile .ohne { width: 105px; height: 105px; }
+  .preis { font-weight: 600; white-space: nowrap; }
+  .preis.leer-preis { color: var(--muted); font-weight: normal; font-size: 0.85rem; }
+  .zustand { display: inline-block; font-size: 0.75rem; padding: 0 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); margin-right: 6px; }
+  .wert { font-size: 1.1rem; font-weight: 600; color: var(--text); }
+  .begruendung { font-size: 0.8rem; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <nav class="reiter seiten"><a href="./">Bücher</a><a href="platten" aria-current="page">Platten</a></nav>
+  <h1>Platten</h1>
+  <p class="sub" id="stand">Lade …</p>
+
+  <section class="card">
+    <div class="reiter" role="tablist">
+      <button type="button" role="tab" data-reiter="barcode" aria-selected="true">Barcode</button>
+      <button type="button" role="tab" data-reiter="suche" aria-selected="false">Suchen</button>
+      <button type="button" role="tab" data-reiter="hand" aria-selected="false">Von Hand</button>
+    </div>
+
+    <form id="f-barcode" data-teil="barcode">
+      <div class="zeile">
+        <input id="barcode" inputmode="numeric" autocomplete="off" placeholder="Barcode (EAN/UPC) eingeben oder scannen" autofocus>
+        <button class="primaer" type="submit">Suchen</button>
+        <button type="button" id="scan" hidden>Kamera</button>
+      </div>
+      <video id="video" playsinline muted hidden></video>
+      <p class="hinweis">Daten und Cover kommen von MusicBrainz. Alte Platten ohne Barcode: über „Suchen“ mit der Katalognummer vom Label.</p>
+    </form>
+
+    <form id="f-suche" data-teil="suche" hidden>
+      <div class="zeile">
+        <input id="s-kuenstler" placeholder="Künstler">
+        <input id="s-titel" placeholder="Titel">
+        <input id="s-katalog" placeholder="Katalognummer">
+        <button class="primaer" type="submit">Suchen</button>
+      </div>
+      <label class="check hinweis"><input type="checkbox" id="s-alle"> auch CDs/Kassetten zeigen</label>
+    </form>
+
+    <form id="f-hand" data-teil="hand" hidden>
+      <div class="raster">
+        <label>Titel *<input name="titel" required></label>
+        <label>Künstler<input name="kuenstler"></label>
+        <label>Jahr<input name="jahr" inputmode="numeric"></label>
+        <label>Label<input name="label"></label>
+        <label>Katalognummer<input name="katalognummer"></label>
+        <label>Format<input name="format" list="formate" placeholder='12" Vinyl · Album'></label>
+      </div>
+      <div class="zeile" style="margin-top:12px"><button class="primaer" type="submit">Eintragen</button></div>
+    </form>
+
+    <p class="meldung" id="m-neu" role="status"></p>
+    <ul class="treffer" id="treffer"></ul>
+  </section>
+
+  <section class="card">
+    <div class="werkzeug">
+      <input id="filter" type="search" placeholder="In der Sammlung suchen …">
+      <select id="f-genre" aria-label="Genre"><option value="">Alle Genres</option></select>
+      <select id="f-preis" aria-label="Preis">
+        <option value="">Alle Preise</option>
+        <option value="ohne">ohne Preisschätzung</option>
+        <option value="mit">mit Preisschätzung</option>
+      </select>
+      <select id="sortierung" aria-label="Sortierung">
+        <option value="kuenstler">nach Künstler</option>
+        <option value="titel">nach Titel</option>
+        <option value="wert">nach Wert</option>
+        <option value="jahr">nach Jahr</option>
+        <option value="neu">zuletzt hinzugefügt</option>
+        <option value="genre">nach Genre</option>
+      </select>
+    </div>
+    <div class="zaehler" id="zaehler"></div>
+    <ul class="liste" id="liste"></ul>
+  </section>
+</main>
+
+<datalist id="genres"></datalist>
+<datalist id="formate"><option value='12" Vinyl · Album'><option value='2×12" Vinyl · Album'><option value='7" Vinyl · Single'><option value='10" Vinyl'><option value='12" Vinyl · EP'><option value='12" Vinyl · Single'></datalist>
+
+<dialog id="dlg">
+  <form method="dialog" id="f-edit">
+    <div class="cover-zeile">
+      <img id="e-cover" alt="" hidden><div class="ohne" id="e-ohne"></div>
+      <div class="zeile">
+        <button type="button" id="e-hoch">Foto hochladen</button>
+        <input type="file" id="e-datei" accept="image/*" hidden>
+        <button type="button" id="e-cover-suchen">Cover suchen</button>
+      </div>
+    </div>
+    <label>Titel<input name="titel" required></label>
+    <label>Künstler<input name="kuenstler"></label>
+    <label>Ausgabe<input name="ausgabe" placeholder="z. B. Remaster, farbiges Vinyl, Gatefold"></label>
+    <div class="zwei">
+      <label>Jahr der Pressung<input name="jahr"></label>
+      <label>Land<input name="land"></label>
+      <label>Label<input name="label"></label>
+      <label>Katalognummer<input name="katalognummer"></label>
+      <label>Format<input name="format" list="formate"></label>
+      <label>Genre<input name="genre" list="genres"></label>
+      <label>Zustand Platte<select name="zustand_platte"></select></label>
+      <label>Zustand Hülle<select name="zustand_huelle"></select></label>
+      <label>Geschätzter Wert (€)<input name="preis" inputmode="decimal"></label>
+      <label>Spanne<input name="preis_spanne" placeholder="z. B. 15–25 €"></label>
+      <label>Kaufpreis (€)<input name="kaufpreis" inputmode="decimal"></label>
+      <label>Bewertung
+        <select name="bewertung"><option value="0">keine</option><option value="1">★</option><option value="2">★★</option><option value="3">★★★</option><option value="4">★★★★</option><option value="5">★★★★★</option></select>
+      </label>
+      <label>Barcode<input name="barcode" inputmode="numeric"></label>
+      <label>MusicBrainz-ID<input name="mbid"></label>
+    </div>
+    <label>Begründung der Schätzung<textarea name="preis_begruendung" rows="2"></textarea></label>
+    <p class="hinweis" id="e-stand"></p>
+    <label>Notiz<textarea name="notiz" rows="2"></textarea></label>
+    <p class="meldung fehler" id="m-edit"></p>
+    <div class="knoepfe">
+      <button type="button" class="gefahr" id="e-loeschen">Löschen</button>
+      <span class="zeile">
+        <button type="button" id="e-abbrechen">Abbrechen</button>
+        <button type="submit" class="primaer">Speichern</button>
+      </span>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" role="status"></div>
+
+<script>
+const ZUSTAND = { "": "unbekannt", M: "M – neu", NM: "NM – wie neu", "VG+": "VG+ – sehr gut", VG: "VG – gut",
+  "G+": "G+ – gebraucht", G: "G – abgenutzt", F: "F – mäßig", P: "P – schlecht" };
+let platten = [];
+let aktuell = null;
+const $ = (s) => document.querySelector(s);
+const eur = (z) => (z || 0).toLocaleString("de-DE", { style: "currency", currency: "EUR" });
+
+async function api(pfad, opt = {}) {
+  const r = await fetch(pfad, opt);
+  let daten = {};
+  try { daten = await r.json(); } catch (e) {}
+  if (!r.ok) throw new Error(daten.fehler || `Fehler ${r.status}`);
+  return daten;
+}
+const json = (method, body) => ({ method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+function toast(text) {
+  const t = $("#toast");
+  t.textContent = text;
+  t.classList.add("an");
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => t.classList.remove("an"), 2600);
+}
+function meldung(id, text, fehler = false) {
+  const m = $(id);
+  m.textContent = text;
+  m.classList.toggle("fehler", fehler);
+}
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function datum(iso) {
+  const [j, m, t] = (iso || "").split("-");
+  return t ? `${+t}.${+m}.${j}` : iso;
+}
+const sortname = (k) => (k || "￿").toLowerCase().replace(/^(the|die|der|das|les|los|la) /, "");
+
+document.querySelectorAll("#f-edit select[name^=zustand]").forEach((s) => {
+  s.innerHTML = Object.entries(ZUSTAND).map(([k, t]) => `<option value="${esc(k)}">${esc(t)}</option>`).join("");
+});
+
+async function laden() {
+  const d = await api("api/platten");
+  platten = d.platten;
+  zeichnen();
+}
+
+function zeichnen() {
+  const genres = [...new Set(platten.map((p) => p.genre).filter(Boolean))].sort((a, b) => a.localeCompare(b, "de"));
+  const gewaehlt = $("#f-genre").value;
+  $("#f-genre").innerHTML = '<option value="">Alle Genres</option>' +
+    genres.map((g) => `<option${g === gewaehlt ? " selected" : ""}>${esc(g)}</option>`).join("");
+  $("#genres").innerHTML = [...new Set([...genres, "Rock", "Pop", "Jazz", "Electronic", "Hip Hop", "Klassik", "Soul", "Funk", "Metal", "Punk"])]
+    .map((g) => `<option value="${esc(g)}">`).join("");
+
+  const summe = platten.reduce((s, p) => s + (p.preis || 0), 0);
+  const ohne = platten.filter((p) => !p.preis).length;
+  const kauf = platten.reduce((s, p) => s + (p.kaufpreis || 0), 0);
+  $("#stand").textContent = `${platten.length} Platten · nur hier im Panel, nicht auf der Website`;
+  $("#zaehler").innerHTML = `<span class="wert">Geschätzter Wert: ${eur(summe)}</span>` +
+    (ohne ? `<span>${ohne} ohne Schätzung</span>` : "") +
+    (kauf ? `<span>Bezahlt (wo eingetragen): ${eur(kauf)}</span>` : "");
+
+  const q = $("#filter").value.trim().toLowerCase();
+  const fp = $("#f-preis").value;
+  const sort = $("#sortierung").value;
+  const vergleich = {
+    kuenstler: (a, b) => sortname(a.kuenstler).localeCompare(sortname(b.kuenstler), "de") || (a.jahr || "9999").localeCompare(b.jahr || "9999"),
+    titel: (a, b) => a.titel.localeCompare(b.titel, "de"),
+    wert: (a, b) => (b.preis || 0) - (a.preis || 0),
+    jahr: (a, b) => (a.jahr || "9999").localeCompare(b.jahr || "9999"),
+    neu: (a, b) => (b.hinzugefuegt || "").localeCompare(a.hinzugefuegt || "") || platten.indexOf(b) - platten.indexOf(a),
+    genre: (a, b) => (a.genre || "￿").localeCompare(b.genre || "￿", "de") || sortname(a.kuenstler).localeCompare(sortname(b.kuenstler), "de"),
+  }[sort];
+  const liste = platten
+    .filter((p) => !gewaehlt || p.genre === gewaehlt)
+    .filter((p) => !fp || (fp === "ohne" ? !p.preis : p.preis > 0))
+    .filter((p) => !q || [p.kuenstler, p.titel, p.label, p.katalognummer, p.genre, p.barcode, p.notiz].join(" ").toLowerCase().includes(q))
+    .sort(vergleich);
+
+  $("#liste").innerHTML = liste.length ? liste.map((p) => `
+    <li data-id="${esc(p.id)}">
+      ${p.cover ? `<img class="mini quadrat" src="cover/${esc(p.cover)}" alt="" loading="lazy">` : '<span class="mini quadrat"></span>'}
+      <div class="info" data-bearbeiten>
+        <div class="titel">${esc(p.titel)}</div>
+        <div class="autor">${esc(p.kuenstler || "Künstler unbekannt")}</div>
+        <div class="klein">${p.genre ? `<span class="genre">${esc(p.genre)}</span>` : ""}${p.zustand_platte ? `<span class="zustand" title="Platte / Hülle">${esc(p.zustand_platte)}${p.zustand_huelle ? " / " + esc(p.zustand_huelle) : ""}</span>` : ""}${esc([p.jahr, p.land, p.label, p.katalognummer, p.format, p.ausgabe].filter(Boolean).join(" · "))}</div>
+        ${p.preis_begruendung ? `<div class="begruendung">${esc(p.preis_begruendung)}</div>` : ""}
+      </div>
+      <div class="aktionen">
+        ${p.preis ? `<span class="preis" title="${esc((p.preis_spanne ? "Spanne " + p.preis_spanne + " · " : "") + "geschätzt am " + datum(p.preis_stand))}">${eur(p.preis)}</span>` : '<span class="preis leer-preis">ohne Preis</span>'}
+      </div>
+    </li>`).join("") : `<li class="leer">${platten.length ? "Nichts gefunden." : "Noch keine Platten – oben Barcode scannen oder suchen, oder Claude eintragen lassen."}</li>`;
+}
+
+// Reiter
+document.querySelectorAll("[data-reiter]").forEach((k) => k.addEventListener("click", () => {
+  document.querySelectorAll("[data-reiter]").forEach((x) => x.setAttribute("aria-selected", x === k));
+  document.querySelectorAll("[data-teil]").forEach((f) => f.hidden = f.dataset.teil !== k.dataset.reiter);
+  if (k.dataset.reiter !== "barcode") stopScan();
+  $("#treffer").innerHTML = "";
+  meldung("#m-neu", "");
+}));
+
+// Suche bei MusicBrainz (Barcode oder Felder) → Trefferliste
+let treffer = [];
+async function suchen(params) {
+  meldung("#m-neu", "Suche bei MusicBrainz …");
+  $("#treffer").innerHTML = "";
+  try {
+    treffer = (await api("api/platten/suche?" + new URLSearchParams(params))).treffer;
+    meldung("#m-neu", treffer.length ? `${treffer.length} Pressungen – nimm die, die du hast (Land, Jahr, Katalognummer vergleichen).` : "Nichts gefunden – trag die Platte von Hand ein.", !treffer.length);
+    $("#treffer").innerHTML = treffer.map((t, i) => `
+      <li>
+        <img class="mini quadrat" src="${esc(t.cover_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">
+        <div class="info">
+          <strong>${esc(t.titel)}</strong>
+          <small>${esc(t.kuenstler)}</small>
+          <small>${esc([t.jahr, t.land, t.label, t.katalognummer, t.format, t.ausgabe].filter(Boolean).join(" · "))}</small>
+        </div>
+        <button type="button" data-treffer="${i}">Hinzufügen</button>
+      </li>`).join("");
+  } catch (e) {
+    meldung("#m-neu", e.message, true);
+  }
+}
+$("#f-barcode").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  const code = $("#barcode").value.replace(/\D/g, "");
+  if (code) suchen({ barcode: code });
+});
+$("#f-suche").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  const p = { kuenstler: $("#s-kuenstler").value.trim(), titel: $("#s-titel").value.trim(), katalognummer: $("#s-katalog").value.trim() };
+  if (!p.kuenstler && !p.titel && !p.katalognummer) return meldung("#m-neu", "Künstler, Titel oder Katalognummer eingeben.", true);
+  if ($("#s-alle").checked) p.alle = "1";
+  suchen(p);
+});
+function hinzugefuegt(d) {
+  if (d.neu) {
+    platten.push(d.platte);
+    meldung("#m-neu", `„${d.platte.titel}“ von ${d.platte.kuenstler || "unbekannt"} eingetragen – Zustand und Preis beim Bearbeiten ergänzen oder Claude schätzen lassen.`);
+    toast(`„${d.platte.titel}“ hinzugefügt`);
+  } else {
+    meldung("#m-neu", `„${d.platte.titel}“ (diese Pressung) ist schon in der Sammlung.`);
+  }
+  zeichnen();
+}
+$("#treffer").addEventListener("click", async (ev) => {
+  const k = ev.target.closest("[data-treffer]");
+  if (!k) return;
+  k.disabled = true;
+  const t = treffer[k.dataset.treffer];
+  try {
+    hinzugefuegt(await api("api/platten", json("POST", { mbid: t.mbid, cover_url: t.cover_url })));
+    k.textContent = "✓";
+    $("#barcode").value = "";
+  } catch (e) {
+    k.disabled = false;
+    meldung("#m-neu", e.message, true);
+  }
+});
+$("#f-hand").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  try {
+    hinzugefuegt(await api("api/platten", json("POST", Object.fromEntries(new FormData(ev.target)))));
+    ev.target.reset();
+  } catch (e) { meldung("#m-neu", e.message, true); }
+});
+
+// Kamera
+let strom = null;
+if ("BarcodeDetector" in window && navigator.mediaDevices) $("#scan").hidden = false;
+function stopScan() {
+  if (strom) strom.getTracks().forEach((t) => t.stop());
+  strom = null;
+  $("#video").hidden = true;
+  $("#scan").textContent = "Kamera";
+}
+$("#scan").addEventListener("click", async () => {
+  if (strom) return stopScan();
+  try {
+    const erkenner = new BarcodeDetector({ formats: ["ean_13", "upc_a", "ean_8", "upc_e"] });
+    strom = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+    const v = $("#video");
+    v.srcObject = strom;
+    v.hidden = false;
+    await v.play();
+    $("#scan").textContent = "Kamera aus";
+    const runde = async () => {
+      if (!strom) return;
+      try {
+        const c = (await erkenner.detect(v))[0];
+        if (c) {
+          if (navigator.vibrate) navigator.vibrate(80);
+          $("#barcode").value = c.rawValue;
+          stopScan();
+          return suchen({ barcode: c.rawValue });
+        }
+      } catch (e) {}
+      setTimeout(runde, 300);
+    };
+    runde();
+  } catch (e) {
+    stopScan();
+    meldung("#m-neu", "Kamera nicht verfügbar: " + e.message, true);
+  }
+});
+
+// Liste
+$("#liste").addEventListener("click", (ev) => {
+  const li = ev.target.closest("li[data-id]");
+  if (li && ev.target.closest("[data-bearbeiten], .mini")) bearbeiten(platten.find((p) => p.id === li.dataset.id));
+});
+["#filter", "#f-genre", "#f-preis", "#sortierung"].forEach((s) => $(s).addEventListener("input", zeichnen));
+
+// Bearbeiten
+const dlg = $("#dlg");
+const fe = $("#f-edit");
+function coverZeigen(p) {
+  $("#e-cover").hidden = !p.cover;
+  $("#e-ohne").hidden = !!p.cover;
+  if (p.cover) $("#e-cover").src = "cover/" + p.cover;
+  $("#e-cover-suchen").hidden = !p.mbid;
+}
+function bearbeiten(p) {
+  aktuell = p;
+  for (const el of fe.elements) {
+    if (!el.name) continue;
+    const v = p[el.name];
+    el.value = (el.name === "preis" || el.name === "kaufpreis") ? (v ? String(v).replace(".", ",") : "") : (v ?? "");
+  }
+  $("#e-stand").textContent = p.preis_stand ? `Geschätzt am ${datum(p.preis_stand)}` : "";
+  meldung("#m-edit", "");
+  coverZeigen(p);
+  dlg.showModal();
+}
+$("#e-abbrechen").addEventListener("click", () => dlg.close());
+fe.addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const felder = {};
+  for (const el of fe.elements) if (el.name) felder[el.name] = el.value;
+  try {
+    Object.assign(aktuell, (await api("api/platten/" + aktuell.id, json("PATCH", felder))).platte);
+    dlg.close();
+    zeichnen();
+    toast("Gespeichert");
+  } catch (e) { meldung("#m-edit", e.message); }
+});
+$("#e-loeschen").addEventListener("click", async () => {
+  if (!confirm(`„${aktuell.titel}“ wirklich löschen?`)) return;
+  try {
+    await api("api/platten/" + aktuell.id, { method: "DELETE" });
+    platten = platten.filter((p) => p !== aktuell);
+    dlg.close();
+    zeichnen();
+    toast("Gelöscht");
+  } catch (e) { meldung("#m-edit", e.message); }
+});
+$("#e-cover-suchen").addEventListener("click", async () => {
+  try {
+    Object.assign(aktuell, (await api(`api/platten/${aktuell.id}/cover-suchen`, { method: "POST" })).platte);
+    coverZeigen(aktuell);
+    zeichnen();
+  } catch (e) { meldung("#m-edit", e.message); }
+});
+$("#e-hoch").addEventListener("click", () => $("#e-datei").click());
+$("#e-datei").addEventListener("change", async (ev) => {
+  const datei = ev.target.files[0];
+  ev.target.value = "";
+  if (!datei) return;
+  try {
+    const bild = await createImageBitmap(datei);
+    const f = Math.min(1, 600 / Math.max(bild.width, bild.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(bild.width * f);
+    c.height = Math.round(bild.height * f);
+    c.getContext("2d").drawImage(bild, 0, 0, c.width, c.height);
+    const blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.85));
+    Object.assign(aktuell, (await api(`api/platten/${aktuell.id}/cover`, { method: "PUT", body: blob })).platte);
+    coverZeigen(aktuell);
+    zeichnen();
+  } catch (e) { meldung("#m-edit", "Hochladen fehlgeschlagen: " + e.message); }
+});
+
+laden().catch((e) => { $("#stand").textContent = e.message; });
+</script>
+</body>
+</html>

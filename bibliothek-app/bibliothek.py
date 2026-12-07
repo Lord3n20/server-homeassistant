@@ -1,4 +1,5 @@
 """Bibliothek: Bücher per ISBN oder Suche erfassen und für die Website bereitstellen.
+Die Plattensammlung (Vinyl) steckt in platten.py / platten.html.
 
 Das Ingress-Panel (panel.html) spricht mit der kleinen JSON-API hier. Die
 Buchdaten liegen in /data/buecher.json (kommt so mit ins HA-Backup), die Cover
@@ -640,6 +641,8 @@ class Handler(BaseHTTPRequestHandler):
         if not self.erlaubt():
             return
         p = self.pfad()
+        if p.path.startswith(("/platten", "/api/platten")):
+            return platten.http_get(self, p)
         if p.path in ("/", "/index.html"):
             return self.antwort(200, typ="text/html; charset=utf-8", roh=PANEL.read_bytes())
         if p.path == "/api/buecher":
@@ -667,6 +670,8 @@ class Handler(BaseHTTPRequestHandler):
         if not self.erlaubt():
             return
         p = self.pfad().path
+        if p.startswith("/api/platten"):
+            return platten.http_schreiben(self, "POST", p)
         try:
             if p == "/api/isbn":
                 isbn = isbn_normalisieren(self.koerper().get("isbn"))
@@ -709,6 +714,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_PATCH(self):
         if not self.erlaubt():
             return
+        if self.pfad().path.startswith("/api/platten"):
+            return platten.http_schreiben(self, "PATCH", self.pfad().path)
         m = re.fullmatch(r"/api/buecher/(\w+)", self.pfad().path)
         if not m:
             return self.fehler(404, "Nicht gefunden")
@@ -723,6 +730,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_PUT(self):
         if not self.erlaubt():
             return
+        if self.pfad().path.startswith("/api/platten"):
+            return platten.http_schreiben(self, "PUT", self.pfad().path)
         m = re.fullmatch(r"/api/buecher/(\w+)/cover", self.pfad().path)
         if not m:
             return self.fehler(404, "Nicht gefunden")
@@ -742,6 +751,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_DELETE(self):
         if not self.erlaubt():
             return
+        if self.pfad().path.startswith("/api/platten"):
+            return platten.http_schreiben(self, "DELETE", self.pfad().path)
         m = re.fullmatch(r"/api/buecher/(\w+)", self.pfad().path)
         if not m:
             return self.fehler(404, "Nicht gefunden")
@@ -770,6 +781,7 @@ def main():
 # Der MCP-Teil braucht die Funktionen oben; als Skript gestartet heißt dieses Modul __main__.
 sys.modules.setdefault("bibliothek", sys.modules[__name__])
 import bibliothek_mcp as mcp  # noqa: E402
+import platten  # noqa: E402
 
 if __name__ == "__main__":
     main()

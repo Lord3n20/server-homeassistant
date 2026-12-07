@@ -86,6 +86,9 @@
   #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--text); color: var(--bg);
     padding: 10px 16px; border-radius: 8px; font-size: 0.9rem; opacity: 0; transition: opacity 0.2s; pointer-events: none; max-width: 90vw; }
   #toast.an { opacity: 1; }
+  .seiten { margin-bottom: 8px; }
+  .seiten a { padding: 8px 12px; color: var(--muted); text-decoration: none; border-bottom: 2px solid transparent; }
+  .seiten a[aria-current] { color: var(--accent); border-bottom-color: var(--accent); }
   @media (max-width: 600px) {
     .liste li { flex-wrap: wrap; }
     .liste .aktionen { margin-left: 52px; flex-wrap: wrap; }
@@ -95,6 +98,7 @@
 </head>
 <body>
 <main>
+  <nav class="reiter seiten"><a href="./" aria-current="page">Bücher</a><a href="platten">Platten</a></nav>
   <h1>Bibliothek</h1>
   <p class="sub" id="stand">Lade …</p>
 

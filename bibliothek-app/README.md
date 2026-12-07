@@ -1,6 +1,6 @@
 # Bibliothek
 
-Home-Assistant-App für den eigenen Bücherschrank. Bücher kommen über die ISBN, eine Suche nach
+Home-Assistant-App für den eigenen Bücherschrank und die Schallplattensammlung. Bücher kommen über die ISBN, eine Suche nach
 Titel/Autor oder von Hand hinein. Im Panel „Bibliothek“ (Seitenleiste) lassen sie sich nach Status
 (am Lesen, gelesen, ungelesen), Genre und Autor sortieren und bearbeiten.
 
@@ -36,12 +36,26 @@ Bewertung und ob es geliehen ist. Cover, Notizen, ISBN und Namen aus der Ausleih
 
 Das Panel ist nur über Home Assistant (Ingress) erreichbar, die App öffnet keinen Port nach außen.
 
+## Platten
+
+Zweite Seite im Panel („Platten“ oben). Platten kommen per Barcode, Suche (Künstler, Titel,
+Katalognummer vom Label) oder von Hand hinein; Pressungsdaten, Genre und Cover liefert MusicBrainz
+bzw. das Cover Art Archive (ohne Schlüssel, höchstens eine Anfrage pro Sekunde, bei Überlastung
+bis zu drei Wiederholungen). Je Platte: Ausgabe, Label, Katalognummer, Jahr und Land der Pressung,
+Format, Zustand von Platte und Hülle (Goldmine: M … P), geschätzter Wert in Euro mit Spanne,
+Begründung und Datum, Kaufpreis, Bewertung, Notiz. Oben steht der geschätzte Gesamtwert.
+
+Gespeichert in `/data/platten.json`, Cover in `/data/cover/` (IDs mit „p“). Platten kommen
+nicht auf die Website.
+
 ## Claude (MCP)
 
 Mit gesetzter Option `hub_token` bietet die App unter `/mcp` (Port 8099, nur im Add-on-Netz) einen
 MCP-Server an, den der Sammel-Connector „Claude Server (MCP)“ mit diesem Token anfragt. Tools:
 `buecher_auflisten`, `buch_details`, `katalog_suchen`, `buch_per_isbn`, `buch_hinzufuegen`,
-`buch_aendern` (Löschen bleibt dem Panel vorbehalten). Ohne Token ist `/mcp` aus.
+`buch_aendern`, für Platten `platten_auflisten`, `platte_details`, `platten_katalog_suchen`,
+`platte_hinzufuegen` (verlangt eine Preisschätzung mit Spanne und Begründung), `platte_aendern`
+(Löschen bleibt dem Panel vorbehalten). Ohne Token ist `/mcp` aus.
 
 ## Lokal testen
 

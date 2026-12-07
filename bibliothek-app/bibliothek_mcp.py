@@ -8,6 +8,7 @@ import hmac
 import json
 
 import bibliothek as b
+import platten as pl
 
 VERSIONEN = ("2025-06-18", "2025-03-26", "2024-11-05")
 MAX_ANFRAGE = 1024 * 1024
@@ -130,6 +131,119 @@ TOOLS = [
      "Ausleihe (leihe leer = zurückgegeben), ISBN. Nur angegebene Felder ändern sich. Die Website wird danach aktualisiert.",
      schema(AENDERBAR | {"id": {"type": "string"}}, ["id"])),
 ]
+
+# ---------- Platten ----------
+
+P_KURZ = ("id", "kuenstler", "titel", "jahr", "format", "label", "katalognummer", "genre",
+          "zustand_platte", "zustand_huelle", "preis", "preis_stand")
+ZUSTAND_TEXT = "Goldmine-Skala: M, NM, VG+, VG, G+, G, F, P (leer = unbekannt)"
+P_AENDERBAR = {
+    "kuenstler": {"type": "string"}, "titel": {"type": "string"},
+    "ausgabe": {"type": "string", "description": "Besonderheit der Ausgabe, z. B. Remaster, Limited, farbiges Vinyl, Gatefold"},
+    "label": {"type": "string"}, "katalognummer": {"type": "string"},
+    "jahr": {"type": "string", "description": "Jahr dieser Pressung"},
+    "land": {"type": "string", "description": "Pressland, z. B. DE, US, UK"},
+    "format": {"type": "string", "description": 'z. B. 12" Vinyl · Album, 2×12" Vinyl, 7" Single'},
+    "genre": {"type": "string"}, "barcode": {"type": "string"},
+    "zustand_platte": {"type": "string", "enum": list(pl.ZUSTAND), "description": ZUSTAND_TEXT},
+    "zustand_huelle": {"type": "string", "enum": list(pl.ZUSTAND), "description": ZUSTAND_TEXT},
+    "preis": {"type": "number", "minimum": 0,
+              "description": "Geschätzter heutiger Marktwert in Euro (Gebrauchtmarkt, diese Pressung, dieser Zustand)"},
+    "preis_spanne": {"type": "string", "description": "Spanne der Schätzung, z. B. „15–25 €“"},
+    "preis_begruendung": {"type": "string",
+                          "description": "Kurz: worauf die Schätzung beruht (Pressung, Zustand, Seltenheit, übliche Verkaufspreise)"},
+    "kaufpreis": {"type": "number", "minimum": 0, "description": "Was Enzo bezahlt hat, in Euro"},
+    "bewertung": {"type": "integer", "minimum": 0, "maximum": 5, "description": "0 = keine"},
+    "notiz": {"type": "string"},
+}
+
+
+def t_p_auflisten(a):
+    platten = sorted(pl.laden(), key=pl.sortierschluessel)
+    alle = platten
+    q = (a.get("suche") or "").lower().strip()
+    if q:
+        platten = [x for x in platten if any(q in str(x.get(k, "")).lower() for k in
+                   ("kuenstler", "titel", "label", "katalognummer", "barcode", "genre", "notiz"))]
+    if a.get("genre"):
+        platten = [x for x in platten if (x.get("genre") or "").lower() == a["genre"].lower()]
+    if a.get("ohne_preis"):
+        platten = [x for x in platten if not x.get("preis")]
+    limit = max(1, min(int(a.get("limit") or 100), 500))
+    return {"anzahl": len(alle), "gesamtwert_eur": pl.gesamtwert(alle),
+            "ohne_preis": sum(1 for x in alle if not x.get("preis")),
+            "treffer": len(platten), "gezeigt": min(len(platten), limit),
+            "platten": [{k: x.get(k) for k in P_KURZ} for x in platten[:limit]]}
+
+
+def t_p_details(a):
+    p = pl.finden(pl.laden(), a.get("id"))
+    return {k: v for k, v in p.items() if k != "cover"} | {"hat_cover": bool(p.get("cover"))}
+
+
+def t_p_katalog(a):
+    try:
+        treffer = pl.mb_suche(*(str(a.get(k) or "") for k in ("titel", "kuenstler", "barcode", "katalognummer")),
+                              nur_vinyl=a.get("nur_vinyl", True))
+    except OSError as ex:
+        raise ValueError(f"MusicBrainz gerade nicht erreichbar ({ex}) – gleich noch einmal versuchen")
+    return {"treffer": [{k: v for k, v in t.items() if k != "cover_url"} for t in treffer[:20]]}
+
+
+def t_p_hinzufuegen(a):
+    platte, neu = pl.platte_neu({k: v for k, v in a.items() if k in pl.FELDER or k in ("cover_url", "doppelt_ok")})
+    antwort = {"neu": neu, "platte": {k: platte.get(k) for k in P_KURZ} | {"hat_cover": bool(platte.get("cover"))}}
+    if not neu:
+        antwort["hinweis"] = ("Diese Pressung (mbid) ist schon eingetragen. Ist es ein zweites Exemplar, "
+                              "mit doppelt_ok=true noch einmal aufrufen.")
+    return antwort
+
+
+def t_p_aendern(a):
+    aenderung = {k: v for k, v in a.items() if k in P_AENDERBAR or k == "mbid"}
+    if not aenderung:
+        raise ValueError("Keine Änderung angegeben")
+    p = pl.platte_aendern(a.get("id"), aenderung)
+    return {"platte": {k: v for k, v in p.items() if k != "cover"}}
+
+
+PREIS_HINWEIS = ("Preis immer mitgeben: geschätzter heutiger Gebrauchtmarktwert in Euro für genau diese Pressung "
+                 "im angegebenen Zustand (Orientierung: übliche Discogs-/eBay-Verkaufspreise; Erstpressungen, "
+                 "Limitierungen und Zustand berücksichtigen), dazu preis_spanne und eine kurze preis_begruendung. "
+                 "Ist der Zustand unbekannt, von VG+ ausgehen und das in der Begründung sagen.")
+
+TOOLS += [
+    ("platten_auflisten", t_p_auflisten, True,
+     "Schallplatten in Enzos Sammlung auflisten und filtern (sortiert nach Künstler, dann Jahr). "
+     "Liefert Anzahl, geschätzten Gesamtwert und wie viele noch keinen Preis haben.",
+     schema({"suche": {"type": "string", "description": "Text in Künstler, Titel, Label, Katalognummer, Barcode, Genre, Notiz"},
+             "genre": {"type": "string"},
+             "ohne_preis": {"type": "boolean", "description": "nur Platten ohne Preisschätzung"},
+             "limit": {"type": "integer", "minimum": 1, "maximum": 500, "default": 100}})),
+    ("platte_details", t_p_details, True, "Alle Angaben zu einer Platte (inkl. Preisbegründung, Kaufpreis, Notiz).",
+     schema({"id": {"type": "string"}}, ["id"])),
+    ("platten_katalog_suchen", t_p_katalog, True,
+     "Bei MusicBrainz nach Pressungen suchen (legt nichts an): per Barcode, Katalognummer (steht auf Label/Rücken), "
+     "Titel und/oder Künstler. Jeder Treffer hat eine mbid; die beste passende Pressung (Land, Jahr, Label, "
+     "Katalognummer) mit platte_hinzufuegen eintragen.",
+     schema({"titel": {"type": "string"}, "kuenstler": {"type": "string"}, "barcode": {"type": "string"},
+             "katalognummer": {"type": "string"},
+             "nur_vinyl": {"type": "boolean", "default": True}})),
+    ("platte_hinzufuegen", t_p_hinzufuegen, False,
+     "Schallplatte in die Sammlung eintragen. Mit mbid (aus platten_katalog_suchen) füllt die App fehlende Angaben, "
+     "Genre und Cover von MusicBrainz selbst; trotzdem titel, kuenstler, jahr, label, katalognummer und format aus "
+     "dem Treffer mitgeben, dann klappt es auch, wenn MusicBrainz kurz nicht antwortet. Ohne mbid mindestens titel "
+     "und kuenstler angeben. " + PREIS_HINWEIS,
+     schema(P_AENDERBAR | {"mbid": {"type": "string", "description": "MusicBrainz-Release-ID der Pressung"},
+                           "cover_url": {"type": "string", "description": "https-Adresse eines Coverbilds (nur ohne mbid nötig)"},
+                           "doppelt_ok": {"type": "boolean", "description": "zweites Exemplar derselben Pressung anlegen"}},
+            ["preis", "preis_spanne", "preis_begruendung"])),
+    ("platte_aendern", t_p_aendern, False,
+     "Angaben einer Platte ändern, z. B. Zustand, Preisschätzung (setzt preis_stand auf heute), Kaufpreis, Notiz, "
+     "Bewertung, mbid. Nur angegebene Felder ändern sich. Bei neuer Preisschätzung auch preis_spanne und "
+     "preis_begruendung mitgeben.",
+     schema(P_AENDERBAR | {"id": {"type": "string"}, "mbid": {"type": "string"}}, ["id"])),
+]
 NACH_NAME = {t[0]: t for t in TOOLS}
 
 
@@ -168,8 +282,11 @@ def bearbeiten(nachricht):
         gewuenscht = p.get("protocolVersion")
         return ok({"protocolVersion": gewuenscht if gewuenscht in VERSIONEN else VERSIONEN[0],
                    "capabilities": {"tools": {"listChanged": False}},
-                   "serverInfo": {"name": "bibliothek", "version": "1.5.1"},
-                   "instructions": "Enzos private Bibliothek (Bücherregal) mit Lesestatus, Bewertung und Ausleihe."})
+                   "serverInfo": {"name": "bibliothek", "version": "1.6.0"},
+                   "instructions": "Enzos private Bibliothek: Bücherregal (Lesestatus, Bewertung, Ausleihe) und "
+                                   "Schallplattensammlung (Pressung, Zustand, geschätzter Wert in Euro). "
+                                   "Platten: erst platten_katalog_suchen, dann platte_hinzufuegen mit mbid und "
+                                   "immer mit Preisschätzung."})
     if methode == "ping":
         return ok({})
     if methode == "tools/list":
