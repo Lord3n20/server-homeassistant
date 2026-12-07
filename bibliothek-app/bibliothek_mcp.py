@@ -32,6 +32,7 @@ AENDERBAR = {
     "leihe": {"type": "string", "enum": list(b.LEIHE),
               "description": "verliehen = an jemanden ausgeliehen, geliehen = von jemandem geliehen, leer = zurück"},
     "leihe_person": {"type": "string"},
+    "isbn": {"type": "string", "description": "ISBN-10 oder -13 (wird zu ISBN-13), leer = keine"},
     "leihe_seit": {"type": "string", "description": "JJJJ-MM-TT, Standard heute"},
 }
 
@@ -95,7 +96,7 @@ def t_aendern(a):
     if not aenderung:
         raise ValueError("Keine Änderung angegeben")
     buch = b.buch_aendern(a.get("id"), aenderung)
-    return {"buch": {k: buch.get(k) for k in KURZ + ("leihe_person", "leihe_seit", "gelesen_am", "notiz")}}
+    return {"buch": {k: buch.get(k) for k in KURZ + ("isbn", "leihe_person", "leihe_seit", "gelesen_am", "notiz")}}
 
 
 def schema(props, pflicht=()):
@@ -123,11 +124,10 @@ TOOLS = [
      schema({"isbn": {"type": "string"}}, ["isbn"])),
     ("buch_hinzufuegen", t_hinzufuegen, False,
      "Buch von Hand oder aus einem katalog_suchen-Treffer eintragen.",
-     schema(AENDERBAR | {"isbn": {"type": "string"},
-                         "cover_url": {"type": "string", "description": "https-Adresse eines Coverbilds"}}, ["titel"])),
+     schema(AENDERBAR | {"cover_url": {"type": "string", "description": "https-Adresse eines Coverbilds"}}, ["titel"])),
     ("buch_aendern", t_aendern, False,
      "Angaben eines Buchs ändern, z. B. Status (gelesen setzt gelesen_am auf heute), Bewertung, Genre, Notiz, "
-     "Ausleihe (leihe leer = zurückgegeben). Nur angegebene Felder ändern sich. Die Website wird danach aktualisiert.",
+     "Ausleihe (leihe leer = zurückgegeben), ISBN. Nur angegebene Felder ändern sich. Die Website wird danach aktualisiert.",
      schema(AENDERBAR | {"id": {"type": "string"}}, ["id"])),
 ]
 NACH_NAME = {t[0]: t for t in TOOLS}
@@ -168,7 +168,7 @@ def bearbeiten(nachricht):
         gewuenscht = p.get("protocolVersion")
         return ok({"protocolVersion": gewuenscht if gewuenscht in VERSIONEN else VERSIONEN[0],
                    "capabilities": {"tools": {"listChanged": False}},
-                   "serverInfo": {"name": "bibliothek", "version": "1.5.0"},
+                   "serverInfo": {"name": "bibliothek", "version": "1.5.1"},
                    "instructions": "Enzos private Bibliothek (Bücherregal) mit Lesestatus, Bewertung und Ausleihe."})
     if methode == "ping":
         return ok({})
