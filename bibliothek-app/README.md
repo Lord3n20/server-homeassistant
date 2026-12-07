@@ -41,7 +41,8 @@ Das Panel ist nur über Home Assistant (Ingress) erreichbar, die App öffnet kei
 Zweite Seite im Panel („Platten“ oben). Platten kommen per Barcode, Suche (Künstler, Titel,
 Katalognummer vom Label) oder von Hand hinein; Pressungsdaten, Genre und Cover liefert MusicBrainz
 bzw. das Cover Art Archive (ohne Schlüssel, höchstens eine Anfrage pro Sekunde, bei Überlastung
-bis zu drei Wiederholungen). Je Platte: Ausgabe, Label, Katalognummer, Jahr und Land der Pressung,
+bis zu drei Wiederholungen). Fehlt dort ein Cover, nimmt die App eins von Deezer oder iTunes (nur wenn
+Künstler und Titel passen); „Cover suchen“ beim Bearbeiten zeigt alle Vorschläge zum Auswählen. Je Platte: Ausgabe, Label, Katalognummer, Jahr und Land der Pressung,
 Format, Zustand von Platte und Hülle (Goldmine: M … P), geschätzter Wert in Euro mit Spanne,
 Begründung und Datum, Kaufpreis, Bewertung, Notiz. Oben steht der geschätzte Gesamtwert.
 
@@ -55,7 +56,9 @@ MCP-Server an, den der Sammel-Connector „Claude Server (MCP)“ mit diesem Tok
 `buecher_auflisten`, `buch_details`, `katalog_suchen`, `buch_per_isbn`, `buch_hinzufuegen`,
 `buch_aendern`, für Platten `platten_auflisten`, `platte_details`, `platten_katalog_suchen`,
 `platte_hinzufuegen` (verlangt eine Preisschätzung mit Spanne und Begründung), `platte_aendern`
-(Löschen bleibt dem Panel vorbehalten). Ohne Token ist `/mcp` aus.
+und `platte_cover_setzen` / `buch_cover_setzen` (Bild als https-Adresse oder Base64, z. B. ein
+Foto; Claude gibt den Ausschnitt in Prozent mit, die App dreht nach EXIF, schneidet zu und verkleinert
+mit Pillow auf 600 px). Löschen bleibt dem Panel vorbehalten. Ohne Token ist `/mcp` aus.
 
 ## Lokal testen
 
