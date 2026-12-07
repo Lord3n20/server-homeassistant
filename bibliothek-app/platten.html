@@ -102,6 +102,10 @@
   .zustand { display: inline-block; font-size: 0.75rem; padding: 0 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); margin-right: 6px; }
   .wert { font-size: 1.1rem; font-weight: 600; color: var(--text); }
   .begruendung { font-size: 0.8rem; color: var(--muted); }
+  .vorschlaege { display: flex; gap: 8px; flex-wrap: wrap; }
+  .vorschlaege button { padding: 0; border: 2px solid transparent; background: none; display: grid; gap: 2px; justify-items: center; font-size: 0.7rem; color: var(--muted); }
+  .vorschlaege button:hover { border-color: var(--accent); }
+  .vorschlaege img { width: 90px; height: 90px; object-fit: cover; border-radius: 4px; background: var(--line); }
 </style>
 </head>
 <body>
@@ -189,6 +193,7 @@
         <button type="button" id="e-cover-suchen">Cover suchen</button>
       </div>
     </div>
+    <div class="vorschlaege" id="e-vorschlaege" hidden></div>
     <label>Titel<input name="titel" required></label>
     <label>Künstler<input name="kuenstler"></label>
     <label>Ausgabe<input name="ausgabe" placeholder="z. B. Remaster, farbiges Vinyl, Gatefold"></label>
@@ -449,7 +454,7 @@ function coverZeigen(p) {
   $("#e-cover").hidden = !p.cover;
   $("#e-ohne").hidden = !!p.cover;
   if (p.cover) $("#e-cover").src = "cover/" + p.cover;
-  $("#e-cover-suchen").hidden = !p.mbid;
+  $("#e-cover-suchen").hidden = !p.mbid && !p.titel;
 }
 function bearbeiten(p) {
   aktuell = p;
@@ -460,6 +465,8 @@ function bearbeiten(p) {
   }
   $("#e-stand").textContent = p.preis_stand ? `Geschätzt am ${datum(p.preis_stand)}` : "";
   meldung("#m-edit", "");
+  $("#e-vorschlaege").hidden = true;
+  $("#e-vorschlaege").innerHTML = "";
   coverZeigen(p);
   dlg.showModal();
 }
@@ -485,11 +492,29 @@ $("#e-loeschen").addEventListener("click", async () => {
     toast("Gelöscht");
   } catch (e) { meldung("#m-edit", e.message); }
 });
+// Cover-Vorschläge aus MusicBrainz, Deezer und iTunes zum Auswählen
+let vorschlaege = [];
 $("#e-cover-suchen").addEventListener("click", async () => {
+  const box = $("#e-vorschlaege");
+  box.hidden = false;
+  box.textContent = "Suche Cover …";
   try {
-    Object.assign(aktuell, (await api(`api/platten/${aktuell.id}/cover-suchen`, { method: "POST" })).platte);
+    vorschlaege = (await api(`api/platten/${aktuell.id}/cover-vorschlaege`)).vorschlaege;
+    box.innerHTML = vorschlaege.length ? vorschlaege.map((v, i) => `
+      <button type="button" data-vorschlag="${i}" title="Dieses Cover nehmen">
+        <img src="${esc(v.klein)}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.remove()">${esc(v.quelle)}
+      </button>`).join("") : "Nichts gefunden – lade ein Foto hoch oder lass Claude eins setzen.";
+  } catch (e) { box.textContent = e.message; }
+});
+$("#e-vorschlaege").addEventListener("click", async (ev) => {
+  const k = ev.target.closest("[data-vorschlag]");
+  if (!k) return;
+  try {
+    Object.assign(aktuell, (await api(`api/platten/${aktuell.id}/cover-url`, json("POST", { url: vorschlaege[k.dataset.vorschlag].gross }))).platte);
     coverZeigen(aktuell);
     zeichnen();
+    $("#e-vorschlaege").hidden = true;
+    toast("Cover übernommen");
   } catch (e) { meldung("#m-edit", e.message); }
 });
 $("#e-hoch").addEventListener("click", () => $("#e-datei").click());

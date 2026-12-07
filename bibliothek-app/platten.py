@@ -1,7 +1,8 @@
 """Plattensammlung (Vinyl) als zweiter Teil der Bibliothek.
 
 Daten in /data/platten.json, Cover wie bei den Büchern in /data/cover/ (IDs beginnen mit „p“).
-Metadaten und Cover kommen von MusicBrainz und dem Cover Art Archive (ohne Schlüssel).
+Metadaten und Cover kommen von MusicBrainz und dem Cover Art Archive (ohne Schlüssel),
+Cover ersatzweise von Deezer und iTunes (Album-Cover, Künstler und Titel müssen passen).
 Der Preis ist eine Schätzung (meist von Claude über MCP eingetragen) mit Spanne, Begründung
 und Datum. Platten kommen nicht auf die Website.
 """
@@ -11,6 +12,7 @@ import re
 import secrets
 import threading
 import time
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -22,7 +24,7 @@ PLATTEN = b.DATA / "platten.json"
 SEITE = b.PANEL.with_name("platten.html")
 MB = "https://musicbrainz.org/ws/2/"
 ZUSTAND = ("", "M", "NM", "VG+", "VG", "G+", "G", "F", "P")
-MB_UA = "Bibliothek-HA-App/1.6 (private Plattensammlung)"
+MB_UA = "Bibliothek-HA-App/1.7 (private Plattensammlung)"
 FELDER = ("kuenstler", "titel", "ausgabe", "label", "katalognummer", "jahr", "land", "format", "genre",
           "barcode", "mbid", "zustand_platte", "zustand_huelle", "preis", "preis_spanne",
           "preis_begruendung", "preis_stand", "kaufpreis", "notiz", "bewertung")
@@ -173,6 +175,81 @@ def cover_urls(satz):
     return urls
 
 
+# ---------- Weitere Cover-Quellen (ohne Schlüssel) ----------
+# Deezer und iTunes kennen Alben, nicht Pressungen: das Cover ist das des Albums.
+
+def norm(text):
+    text = unicodedata.normalize("NFKD", (text or "").lower())
+    text = re.sub(r"[\(\[].*?[\)\]]", "", text)  # (Remastered), [Deluxe] …
+    text = re.sub(r"\s+-\s+(ep|single)$", "", text)
+    return re.sub(r"[^a-z0-9]", "", text.replace("&", "and"))
+
+
+def passt(kuenstler, titel, k2, t2):
+    nk, nk2, nt, nt2 = norm(kuenstler), norm(k2), norm(titel), norm(t2)
+    if not nt or not nt2:
+        return False
+    kuenstler_ok = not nk or (nk2 and (nk in nk2 or nk2 in nk))
+    titel_ok = nt == nt2 or (min(len(nt), len(nt2)) >= 4 and (nt2.startswith(nt) or nt.startswith(nt2)))
+    return bool(kuenstler_ok and titel_ok)
+
+
+def json_holen(url):
+    return json.loads(b.holen(url, timeout=10)[0])
+
+
+def deezer(kuenstler, titel):
+    q = f'artist:"{kuenstler}" album:"{titel}"' if kuenstler else titel
+    daten = json_holen("https://api.deezer.com/search/album?" + urllib.parse.urlencode({"q": q, "limit": "10"}))
+    return [{"quelle": "Deezer", "klein": d.get("cover_medium"), "gross": d.get("cover_xl") or d.get("cover_big")}
+            for d in daten.get("data", [])
+            if d.get("cover_medium") and passt(kuenstler, titel, (d.get("artist") or {}).get("name"), d.get("title"))]
+
+
+def itunes(kuenstler, titel):
+    daten = json_holen("https://itunes.apple.com/search?" + urllib.parse.urlencode(
+        {"term": f"{kuenstler} {titel}".strip(), "entity": "album", "limit": "15", "country": "DE"}))
+    return [{"quelle": "iTunes", "klein": d["artworkUrl100"].replace("100x100bb", "300x300bb"),
+             "gross": d["artworkUrl100"].replace("100x100bb", "600x600bb")}
+            for d in daten.get("results", [])
+            if d.get("artworkUrl100") and passt(kuenstler, titel, d.get("artistName"), d.get("collectionName"))]
+
+
+def cover_vorschlaege(p, mb=True):
+    """Alle Cover-Kandidaten einer Platte: Cover Art Archive (Pressung, Album), Deezer, iTunes."""
+    liste = []
+    if mb and p.get("mbid"):
+        satz = {"mbid": p["mbid"]}
+        try:
+            satz = mb_release(p["mbid"])
+        except (urllib.error.URLError, OSError, ValueError, LookupError):
+            pass
+        liste.append({"quelle": "MusicBrainz (Pressung)", "klein": f"https://coverartarchive.org/release/{p['mbid']}/front-250",
+                      "gross": f"https://coverartarchive.org/release/{p['mbid']}/front-500"})
+        if satz.get("rgid"):
+            liste.append({"quelle": "MusicBrainz (Album)", "klein": f"https://coverartarchive.org/release-group/{satz['rgid']}/front-250",
+                          "gross": f"https://coverartarchive.org/release-group/{satz['rgid']}/front-500"})
+    if p.get("titel"):
+        for quelle in (deezer, itunes):
+            try:
+                liste += quelle(p.get("kuenstler") or "", p["titel"])[:4]
+            except (urllib.error.URLError, OSError, ValueError) as ex:
+                print(f"Cover {quelle.__name__}: {ex}")
+    gesehen, eindeutig = set(), []
+    for v in liste:
+        if v["gross"] not in gesehen:
+            gesehen.add(v["gross"])
+            eindeutig.append(v)
+    return eindeutig
+
+
+def cover_mit_ersatz(platte, urls):
+    """Erst die genannten Adressen, sonst Deezer/iTunes. → True, wenn ein Cover gespeichert wurde."""
+    if b.cover_suchen(platte, urls):
+        return True
+    return b.cover_suchen(platte, [v["gross"] for v in cover_vorschlaege(platte, mb=False)])
+
+
 # ---------- Platten ----------
 
 def zahl(v, name):
@@ -256,7 +333,7 @@ def platte_neu(eingabe):
     url = str(eingabe.get("cover_url") or "")
     if url.startswith("https://"):
         urls.insert(0, url.replace("/front-250", "/front-500"))
-    b.cover_suchen(neu, urls)
+    cover_mit_ersatz(neu, urls)
     with lock:
         platten = laden()
         platten.append(neu)
@@ -297,11 +374,23 @@ def cover_neu_suchen(pid):
             satz = mb_release(p["mbid"])
         except (urllib.error.URLError, OSError, ValueError, LookupError):
             pass
-    urls = cover_urls(satz)
-    if not urls:
-        raise ValueError("Ohne MusicBrainz-ID kann ich kein Cover suchen – lade eins hoch")
-    if not b.cover_suchen(p, urls):
-        raise LookupError("Kein Cover gefunden")
+    if not cover_mit_ersatz(p, cover_urls(satz)):
+        raise LookupError("Kein Cover gefunden – lade eins hoch")
+    with lock:
+        platten = laden()
+        finden(platten, pid)["cover"] = p["cover"]
+        speichern(platten)
+        return finden(platten, pid)
+
+
+def cover_von_url(pid, url):
+    url = str(url or "").strip()
+    if not url.startswith("https://"):
+        raise ValueError("Cover-Adresse muss mit https:// beginnen")
+    with lock:
+        p = dict(finden(laden(), pid))
+    if not b.cover_suchen(p, [url]):
+        raise LookupError("Unter dieser Adresse ist kein brauchbares Bild")
     with lock:
         platten = laden()
         finden(platten, pid)["cover"] = p["cover"]
@@ -327,6 +416,13 @@ def http_get(h, p):
         with lock:
             platten = laden()
         return h.antwort(200, {"platten": platten, "gesamtwert": gesamtwert(platten)})
+    m = re.fullmatch(r"/api/platten/(p\w+)/cover-vorschlaege", p.path)
+    if m:
+        with lock:
+            platte = next((x for x in laden() if x["id"] == m.group(1)), None)
+        if not platte:
+            return h.fehler(404, "Platte nicht gefunden")
+        return h.antwort(200, {"vorschlaege": cover_vorschlaege(platte)})
     if p.path == "/api/platten/suche":
         q = urllib.parse.parse_qs(p.query)
         try:
@@ -345,7 +441,7 @@ def http_schreiben(h, methode, pfad):
         if methode == "POST" and pfad == "/api/platten":
             platte, neu = platte_neu(h.koerper())
             return h.antwort(200, {"platte": platte, "neu": neu})
-        m = re.fullmatch(r"/api/platten/(p\w+)(/cover|/cover-suchen)?", pfad)
+        m = re.fullmatch(r"/api/platten/(p\w+)(/cover|/cover-suchen|/cover-url)?", pfad)
         if not m:
             return h.fehler(404, "Nicht gefunden")
         pid, rest = m.groups()
@@ -356,6 +452,8 @@ def http_schreiben(h, methode, pfad):
             return h.antwort(200, {"ok": True})
         if methode == "PUT" and rest == "/cover":
             return h.antwort(200, {"platte": cover_hochladen(pid, h.koerper(roh=True))})
+        if methode == "POST" and rest == "/cover-url":
+            return h.antwort(200, {"platte": cover_von_url(pid, h.koerper().get("url"))})
         if methode == "POST" and rest == "/cover-suchen":
             return h.antwort(200, {"platte": cover_neu_suchen(pid)})
         return h.fehler(404, "Nicht gefunden")

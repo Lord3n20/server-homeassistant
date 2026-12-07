@@ -11,7 +11,7 @@ import bibliothek as b
 import platten as pl
 
 VERSIONEN = ("2025-06-18", "2025-03-26", "2024-11-05")
-MAX_ANFRAGE = 1024 * 1024
+MAX_ANFRAGE = 8 * 1024 * 1024  # Cover von Claude kommen als Base64
 
 
 def token():
@@ -244,6 +244,50 @@ TOOLS += [
      "preis_begruendung mitgeben.",
      schema(P_AENDERBAR | {"id": {"type": "string"}, "mbid": {"type": "string"}}, ["id"])),
 ]
+
+# ---------- Cover von Claude ----------
+
+def t_buch_cover(a):
+    daten = b.bild_von_claude(a)
+    with b.lock:
+        buecher = b.laden()
+        buch = next((x for x in buecher if x["id"] == a.get("id")), None)
+        if not buch:
+            raise KeyError("Buch nicht gefunden")
+        b.cover_speichern(buch, daten)
+        b.nach_aenderung(buecher)
+    return {"ok": True, "id": buch["id"], "titel": buch.get("titel"), "cover_bytes": len(daten)}
+
+
+def t_platte_cover(a):
+    p = pl.cover_hochladen(a.get("id"), b.bild_von_claude(a))
+    return {"ok": True, "id": p["id"], "titel": p.get("titel")}
+
+
+COVER_ARGS = {
+    "id": {"type": "string"},
+    "url": {"type": "string", "description": "https-Adresse des Bildes (bis 3 MB)"},
+    "bild_base64": {"type": "string",
+                    "description": "Das Bild selbst als Base64 (JPEG/PNG/WebP), z. B. ein Foto, das Enzo geschickt hat. "
+                                   "Vorher möglichst auf ca. 1000 px verkleinern."},
+    "zuschnitt": {"type": "object", "additionalProperties": False,
+                  "description": "Ausschnitt in Prozent des Originalbilds (nach EXIF-Drehung). Weglassen = ganzes Bild.",
+                  "properties": {"links": {"type": "number"}, "oben": {"type": "number"},
+                                 "breite": {"type": "number"}, "hoehe": {"type": "number"}},
+                  "required": ["links", "oben", "breite", "hoehe"]},
+}
+COVER_HINWEIS = ("Entweder url oder bild_base64. Ist das Bild ein Foto (Hand, Tisch, Regal, schräger Rand im Bild), "
+                 "selbst den Ausschnitt bestimmen und als zuschnitt mitgeben, sodass nur das Cover bleibt. "
+                 "Die App dreht nach EXIF, schneidet zu und verkleinert auf 600 px.")
+
+TOOLS += [
+    ("platte_cover_setzen", t_platte_cover, False,
+     "Cover einer Platte setzen oder ersetzen (quadratisch zuschneiden). " + COVER_HINWEIS,
+     schema(COVER_ARGS, ["id"])),
+    ("buch_cover_setzen", t_buch_cover, False,
+     "Cover eines Buchs setzen oder ersetzen (Hochformat, etwa 2:3, nur die Vorderseite). " + COVER_HINWEIS,
+     schema(COVER_ARGS, ["id"])),
+]
 NACH_NAME = {t[0]: t for t in TOOLS}
 
 
@@ -282,7 +326,7 @@ def bearbeiten(nachricht):
         gewuenscht = p.get("protocolVersion")
         return ok({"protocolVersion": gewuenscht if gewuenscht in VERSIONEN else VERSIONEN[0],
                    "capabilities": {"tools": {"listChanged": False}},
-                   "serverInfo": {"name": "bibliothek", "version": "1.6.0"},
+                   "serverInfo": {"name": "bibliothek", "version": "1.7.0"},
                    "instructions": "Enzos private Bibliothek: Bücherregal (Lesestatus, Bewertung, Ausleihe) und "
                                    "Schallplattensammlung (Pressung, Zustand, geschätzter Wert in Euro). "
                                    "Platten: erst platten_katalog_suchen, dann platte_hinzufuegen mit mbid und "

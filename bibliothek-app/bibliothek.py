@@ -11,6 +11,7 @@ nur diese Datei, also nichts von fremden Servern.
 Metadaten kommen von der Deutschen Nationalbibliothek (SRU, ohne Schlüssel)
 und ersatzweise von Open Library.
 """
+import io
 import json
 import os
 import re
@@ -428,6 +429,60 @@ def cover_speichern(buch, daten):
     name = f"{buch['id']}-{secrets.token_hex(3)}.{typ}"  # neuer Name, damit Browser nicht cachen
     (COVER / name).write_bytes(daten)
     buch["cover"] = name
+
+
+def bild_aufbereiten(daten, zuschnitt=None, max_kante=600):
+    """Bild drehen (EXIF), optional zuschneiden, auf max_kante verkleinern → JPEG-Bytes.
+
+    zuschnitt = {"links", "oben", "breite", "hoehe"} in Prozent des (gedrehten) Originalbilds.
+    """
+    try:
+        from PIL import Image, ImageOps
+    except ImportError:
+        raise ValueError("Pillow fehlt – Bilder können nicht zugeschnitten werden")
+    try:
+        bild = Image.open(io.BytesIO(daten))
+        bild = ImageOps.exif_transpose(bild).convert("RGB")
+    except Exception:
+        raise ValueError("Das ist kein lesbares Bild")
+    if zuschnitt:
+        try:
+            l, o, w, h = (float(zuschnitt[k]) for k in ("links", "oben", "breite", "hoehe"))
+        except (KeyError, TypeError, ValueError):
+            raise ValueError("zuschnitt braucht links, oben, breite, hoehe in Prozent")
+        if not (0 <= l < 100 and 0 <= o < 100 and 1 <= w <= 100 and 1 <= h <= 100 and l + w <= 100.5 and o + h <= 100.5):
+            raise ValueError("zuschnitt liegt außerhalb des Bildes (Prozentwerte 0–100)")
+        bw, bh = bild.size
+        bild = bild.crop((round(bw * l / 100), round(bh * o / 100),
+                          min(bw, round(bw * (l + w) / 100)), min(bh, round(bh * (o + h) / 100))))
+    bild.thumbnail((max_kante, max_kante))
+    aus = io.BytesIO()
+    bild.save(aus, "JPEG", quality=87, optimize=True)
+    return aus.getvalue()
+
+
+def bild_von_claude(a):
+    """Bild aus MCP-Argumenten (bild_base64 oder url, optional zuschnitt) → aufbereitete JPEG-Bytes."""
+    import base64
+    if a.get("bild_base64"):
+        roh = re.sub(r"^data:[^,]*,", "", str(a["bild_base64"]).strip())
+        try:
+            daten = base64.b64decode(roh, validate=False)
+        except ValueError:
+            raise ValueError("bild_base64 ist kein gültiges Base64")
+    elif a.get("url"):
+        url = str(a["url"]).strip()
+        if not url.startswith("https://"):
+            raise ValueError("url muss mit https:// beginnen")
+        try:
+            daten, _ = holen(url, timeout=20)
+        except (urllib.error.URLError, OSError) as ex:
+            raise ValueError(f"Bild nicht abrufbar: {ex}")
+        if len(daten) > MAX_COVER:
+            raise ValueError("Bild ist größer als 3 MB")
+    else:
+        raise ValueError("bild_base64 oder url angeben")
+    return bild_aufbereiten(daten, a.get("zuschnitt"))
 
 
 def cover_suchen(buch, urls):
