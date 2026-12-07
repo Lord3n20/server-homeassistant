@@ -14,6 +14,7 @@ import json
 import os
 import re
 import secrets
+import sys
 import threading
 import unicodedata
 import urllib.error
@@ -499,6 +500,64 @@ def sortierschluessel(b):
     return (nachname(b.get("autor")), (b.get("titel") or "").lower())
 
 
+def isbn_hinzufuegen(isbn):
+    """Gültige ISBN-13 nachschlagen und anlegen → (buch, neu). Wirft NichtErreichbar/LookupError."""
+    with lock:
+        vorhanden = next((b for b in laden() if b.get("isbn") == isbn), None)
+    if vorhanden:
+        return vorhanden, False
+    treffer = isbn_nachschlagen(isbn)
+    if not treffer:
+        raise LookupError("Zu dieser ISBN nichts gefunden – über die Suche oder von Hand eintragen")
+    with lock:
+        buecher = laden()
+        vorhanden = next((b for b in buecher if b.get("isbn") == isbn), None)
+        if vorhanden:
+            return vorhanden, False
+        buch = buch_anlegen(buecher, treffer, treffer.get("cover_urls", []))
+        nach_aenderung(buecher)
+    return buch, True
+
+
+def buch_neu(felder):
+    """Buch aus Feldern anlegen (von Hand oder aus einem Suchtreffer) → (buch, neu)."""
+    with lock:
+        buecher = laden()
+        if felder.get("isbn"):
+            n = isbn_normalisieren(felder["isbn"])
+            vorhanden = next((b for b in buecher if n and b.get("isbn") == n), None)
+            if vorhanden:
+                return vorhanden, False
+        url = felder.get("cover_url", "")
+        urls = [url] if url.startswith("https://") else []
+        buch = buch_anlegen(buecher, felder, urls)
+        nach_aenderung(buecher)
+    return buch, True
+
+
+def buch_aendern(buch_id, eingabe):
+    """Felder eines Buchs ändern → Buch. Wirft ValueError/KeyError."""
+    aenderung = bereinigen(eingabe)
+    with lock:
+        buecher = laden()
+        buch = next((b for b in buecher if b["id"] == buch_id), None)
+        if not buch:
+            raise KeyError("Buch nicht gefunden")
+        if aenderung.get("status") == "gelesen" and buch.get("status") != "gelesen" and "gelesen_am" not in aenderung:
+            aenderung["gelesen_am"] = date.today().isoformat()
+        if "leihe" in aenderung:
+            if not aenderung["leihe"]:
+                # zurückgegeben: Name und Datum nicht aufheben
+                aenderung.update(leihe_person="", leihe_seit="")
+            elif aenderung["leihe"] != buch.get("leihe") and not aenderung.get("leihe_seit"):
+                aenderung["leihe_seit"] = date.today().isoformat()
+        if "titel" in aenderung and not aenderung["titel"]:
+            raise ValueError("Titel darf nicht leer sein")
+        buch.update(aenderung)
+        nach_aenderung(buecher)
+    return buch
+
+
 # ---------- Website ----------
 
 def website_ordner():
@@ -572,6 +631,8 @@ class Handler(BaseHTTPRequestHandler):
         return urllib.parse.urlsplit(self.path)
 
     def do_GET(self):
+        if self.pfad().path == "/mcp":
+            return mcp.http_get(self)
         if not self.erlaubt():
             return
         p = self.pfad()
@@ -597,6 +658,8 @@ class Handler(BaseHTTPRequestHandler):
         self.fehler(404, "Nicht gefunden")
 
     def do_POST(self):
+        if self.pfad().path == "/mcp":
+            return mcp.http_post(self)
         if not self.erlaubt():
             return
         p = self.pfad().path
@@ -605,35 +668,16 @@ class Handler(BaseHTTPRequestHandler):
                 isbn = isbn_normalisieren(self.koerper().get("isbn"))
                 if not isbn:
                     return self.fehler(400, "Das ist keine gültige ISBN")
-                with lock:
-                    vorhanden = next((b for b in laden() if b.get("isbn") == isbn), None)
-                if vorhanden:
-                    return self.antwort(200, {"buch": vorhanden, "neu": False})
                 try:
-                    treffer = isbn_nachschlagen(isbn)
+                    buch, neu = isbn_hinzufuegen(isbn)
                 except NichtErreichbar as ex:
                     return self.fehler(503, f"{ex} gerade nicht erreichbar – bitte gleich noch einmal versuchen")
-                if not treffer:
-                    return self.fehler(404, "Zu dieser ISBN nichts gefunden – über die Suche oder von Hand eintragen")
-                with lock:
-                    buecher = laden()
-                    buch = buch_anlegen(buecher, treffer, treffer.get("cover_urls", []))
-                    nach_aenderung(buecher)
-                return self.antwort(200, {"buch": buch, "neu": True})
+                except LookupError as ex:
+                    return self.fehler(404, str(ex))
+                return self.antwort(200, {"buch": buch, "neu": neu})
             if p == "/api/buecher":
-                felder = self.koerper()
-                with lock:
-                    buecher = laden()
-                    if felder.get("isbn"):
-                        n = isbn_normalisieren(felder["isbn"])
-                        vorhanden = next((b for b in buecher if n and b.get("isbn") == n), None)
-                        if vorhanden:
-                            return self.antwort(200, {"buch": vorhanden, "neu": False})
-                    url = felder.get("cover_url", "")
-                    urls = [url] if url.startswith("https://") else []
-                    buch = buch_anlegen(buecher, felder, urls)
-                    nach_aenderung(buecher)
-                return self.antwort(200, {"buch": buch, "neu": True})
+                buch, neu = buch_neu(self.koerper())
+                return self.antwort(200, {"buch": buch, "neu": neu})
             m = re.fullmatch(r"/api/buecher/(\w+)/cover-suchen", p)
             if m:
                 with lock:
@@ -665,26 +709,11 @@ class Handler(BaseHTTPRequestHandler):
         if not m:
             return self.fehler(404, "Nicht gefunden")
         try:
-            aenderung = bereinigen(self.koerper())
+            buch = buch_aendern(m.group(1), self.koerper())
         except ValueError as ex:
             return self.fehler(400, str(ex))
-        with lock:
-            buecher = laden()
-            buch = next((b for b in buecher if b["id"] == m.group(1)), None)
-            if not buch:
-                return self.fehler(404, "Buch nicht gefunden")
-            if aenderung.get("status") == "gelesen" and buch.get("status") != "gelesen" and "gelesen_am" not in aenderung:
-                aenderung["gelesen_am"] = date.today().isoformat()
-            if "leihe" in aenderung:
-                if not aenderung["leihe"]:
-                    # zurückgegeben: Name und Datum nicht aufheben
-                    aenderung.update(leihe_person="", leihe_seit="")
-                elif aenderung["leihe"] != buch.get("leihe") and not aenderung.get("leihe_seit"):
-                    aenderung["leihe_seit"] = date.today().isoformat()
-            if "titel" in aenderung and not aenderung["titel"]:
-                return self.fehler(400, "Titel darf nicht leer sein")
-            buch.update(aenderung)
-            nach_aenderung(buecher)
+        except KeyError:
+            return self.fehler(404, "Buch nicht gefunden")
         self.antwort(200, {"buch": buch})
 
     def do_PUT(self):
@@ -730,8 +759,13 @@ def main():
     with lock:
         nach_aenderung(laden())
     print(f"Bibliothek läuft auf Port {PORT}, Website-Ordner: {website_ordner()[0]}")
+    print("MCP-Endpunkt /mcp " + ("aktiv (Token gesetzt)" if mcp.token() else "aus (Option hub_token leer)"))
     ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
 
+
+# Der MCP-Teil braucht die Funktionen oben; als Skript gestartet heißt dieses Modul __main__.
+sys.modules.setdefault("bibliothek", sys.modules[__name__])
+import bibliothek_mcp as mcp  # noqa: E402
 
 if __name__ == "__main__":
     main()

@@ -1,6 +1,6 @@
 name: "Bibliothek"
 description: "Bücher per ISBN erfassen, im Panel sortieren und als Unterseite der Website veröffentlichen"
-version: "1.4.2"
+version: "1.5.0"
 slug: "bibliothek"
 arch:
   - aarch64
@@ -23,3 +23,4 @@ options:
   website_ordner: "website/bibliothek"
 schema:
   website_ordner: match(^[A-Za-z0-9_\-]+(/[A-Za-z0-9_\-]+)*$)
+  hub_token: password?

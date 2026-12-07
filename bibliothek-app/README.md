@@ -36,6 +36,13 @@ Bewertung und ob es geliehen ist. Cover, Notizen, ISBN und Namen aus der Ausleih
 
 Das Panel ist nur über Home Assistant (Ingress) erreichbar, die App öffnet keinen Port nach außen.
 
+## Claude (MCP)
+
+Mit gesetzter Option `hub_token` bietet die App unter `/mcp` (Port 8099, nur im Add-on-Netz) einen
+MCP-Server an, den der Sammel-Connector „Claude Server (MCP)“ mit diesem Token anfragt. Tools:
+`buecher_auflisten`, `buch_details`, `katalog_suchen`, `buch_per_isbn`, `buch_hinzufuegen`,
+`buch_aendern` (Löschen bleibt dem Panel vorbehalten). Ohne Token ist `/mcp` aus.
+
 ## Lokal testen
 
 ```sh
