@@ -2,12 +2,12 @@
 FROM python:3.13-alpine
 
 # Quelltext: fester Commit aus https://github.com/Lord3n20/budget
-ARG BUDGET_COMMIT=7b5f498280543006a1d24a9d06f523354eacacae
+ARG BUDGET_COMMIT=1af475ded02c7f8349b369ab44e3660417c7bef8
 RUN set -e; mkdir -p /app /tmp/budget; \
     wget -q -O /tmp/budget.tar.gz "https://codeload.github.com/Lord3n20/budget/tar.gz/${BUDGET_COMMIT}"; \
     tar -xzf /tmp/budget.tar.gz -C /tmp/budget --strip-components=1; \
     cd /tmp/budget; \
-    cp budget.py buch.py ausgaben.py bank.py csvdaten.py depot.py lokal_ki.py panel.html /app/; \
+    cp budget.py buch.py ausgaben.py bank.py csvdaten.py depot.py ki_anbieter.py korrektur.py lokal_ki.py panel.html /app/; \
     rm -rf /tmp/budget /tmp/budget.tar.gz
 # Lokale KI: App „KI (colibri)“ aus demselben Repository (Hostname im App-Netz).
 ENV BUDGET_KI_URL=http://91c9b2fc-colibri:8100 \
