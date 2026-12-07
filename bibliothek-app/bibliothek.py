@@ -553,6 +553,10 @@ def buch_aendern(buch_id, eingabe):
                 aenderung["leihe_seit"] = date.today().isoformat()
         if "titel" in aenderung and not aenderung["titel"]:
             raise ValueError("Titel darf nicht leer sein")
+        if aenderung.get("isbn"):
+            doppelt = next((x for x in buecher if x is not buch and x.get("isbn") == aenderung["isbn"]), None)
+            if doppelt:
+                raise ValueError(f"Diese ISBN hat schon „{doppelt.get('titel')}“")
         buch.update(aenderung)
         nach_aenderung(buecher)
     return buch
