@@ -1,6 +1,6 @@
 name: "Bibliothek"
 description: "Bücher per ISBN und Schallplatten per MusicBrainz erfassen, im Panel sortieren; Bücher als Unterseite der Website"
-version: "1.7.0"
+version: "1.8.0"
 slug: "bibliothek"
 arch:
   - aarch64
