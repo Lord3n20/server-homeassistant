@@ -64,7 +64,10 @@ SCHRANK_BLOECKE = [
     ("Pop, Disco & Elektro", ("pop", "electr", "elektro", "synth", "disco", "dance", "soul", "funk",
                               "latin", "vocal", "soundtrack", "hip hop", "house", "techno")),
     ("Schlager, Mundart & Weihnachten", ("schlager", "karneval", "mundart", "volks", "christmas", "weihnacht")),
+    ("Studentenlieder & Parodie", ("studentenlied", "kommers", "parodie", "comedy")),
 ]
+# Speziellere Blöcke zuerst prüfen, sonst landet z. B. „Schlager-Pop“ bei Pop
+SCHRANK_PRUEFREIHE = [5, 4, 0, 1, 2, 3]
 SCHRANK_REST = "Ohne passendes Genre"
 # Platten von Papa (Notiz beginnt mit „Von Papa“) stehen getrennt hinter den eigenen, mit denselben Blöcken.
 # Platten mit Standort (z. B. „Clubraum“) liegen nicht im Schrank: je Standort eigener Abschnitt, eigene Zählung.
@@ -77,9 +80,7 @@ def von_papa(p):
 
 def schrank_block(p):
     g = (p.get("genre") or "").lower()
-    # Schlager/Karneval/Weihnachten zuerst prüfen, sonst landet z. B. „Schlager-Pop“ bei Pop
-    letzter = len(SCHRANK_BLOECKE) - 1
-    for nr in [letzter] + list(range(letzter)):
+    for nr in SCHRANK_PRUEFREIHE:
         name, worte = SCHRANK_BLOECKE[nr]
         if any(w in g for w in worte):
             return nr, name
