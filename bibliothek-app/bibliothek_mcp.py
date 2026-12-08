@@ -142,7 +142,7 @@ TOOLS = [
 # ---------- Platten ----------
 
 P_KURZ = ("id", "kuenstler", "titel", "jahr", "format", "label", "katalognummer", "genre",
-          "zustand_platte", "zustand_huelle", "preis", "preis_stand")
+          "zustand_platte", "zustand_huelle", "preis", "preis_stand", "standort")
 ZUSTAND_TEXT = "Goldmine-Skala: M, NM, VG+, VG, G+, G, F, P (leer = unbekannt)"
 P_AENDERBAR = {
     "kuenstler": {"type": "string"}, "titel": {"type": "string"},
@@ -162,6 +162,7 @@ P_AENDERBAR = {
     "kaufpreis": {"type": "number", "minimum": 0, "description": "Was Enzo bezahlt hat, in Euro"},
     "bewertung": {"type": "integer", "minimum": 0, "maximum": 5, "description": "0 = keine"},
     "notiz": {"type": "string"},
+    "standort": {"type": "string", "description": "Wo die Platte liegt, wenn nicht in Enzos Schrank, z. B. „Clubraum“ (leer = bei Enzo)"},
 }
 
 
@@ -186,7 +187,7 @@ def t_p_auflisten(a):
     elif sortierung == "titel":
         platten.sort(key=lambda x: (x.get("titel") or "").lower())
     elif sortierung == "schrank":
-        platten.sort(key=lambda x: x["schrank"]["nr"])
+        platten.sort(key=lambda x: x["schrank"]["reihe"])
     limit = max(1, min(int(a.get("limit") or 100), 500))
     return {"anzahl": len(alle), "gesamtwert_eur": pl.gesamtwert(alle),
             "ohne_preis": sum(1 for x in alle if not x.get("preis")),
@@ -234,8 +235,9 @@ TOOLS += [
     ("platten_auflisten", t_p_auflisten, True,
      "Schallplatten in Enzos Sammlung auflisten und filtern (sortiert nach Künstler, dann Jahr). "
      "Liefert Anzahl, geschätzten Gesamtwert und wie viele noch keinen Preis haben. "
-     "sortierung schrank = Einräumreihenfolge im Plattenschrank (Genre-Blöcke, darin A–Z, Klassik nach Komponist); "
-     "jede Platte trägt schrank = {block, nr} (Platz im Schrank).",
+     "sortierung schrank = Einräumreihenfolge im Plattenschrank (Genre-Blöcke, darin A–Z, Klassik nach Komponist; "
+     "Platten mit Notiz „Von Papa …“ getrennt dahinter, Platten mit standort (z. B. Clubraum) als eigene Abschnitte "
+     "mit eigener Zählung); jede Platte trägt schrank = {block, ort, nr (Platz an diesem Ort), reihe}.",
      schema({"suche": {"type": "string", "description": "Text in Künstler, Titel, Label, Katalognummer, Barcode, Genre, Notiz"},
              "genre": {"type": "string"},
              "ohne_preis": {"type": "boolean", "description": "nur Platten ohne Preisschätzung"},

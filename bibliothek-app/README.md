@@ -48,7 +48,9 @@ Begründung und Datum, Kaufpreis, Bewertung, Notiz. Oben steht der geschätzte G
 
 Sortierung „für den Schrank“ = Einräumreihenfolge: Genre-Blöcke (Klassik & Oper, Jazz, Rock/Folk/Blues,
 Pop/Disco/Elektro, Schlager/Mundart/Weihnachten, zuletzt ohne passendes Genre), darin nach Künstler ohne
-Artikel und Jahr, Klassik nach Komponist („Smetana: …“ im Titel). Jede Platte zeigt ihren Platz; die Blöcke
+Artikel und Jahr, Klassik nach Komponist („Smetana: …“ im Titel). Platten, deren Notiz mit „Von Papa“
+beginnt, stehen getrennt dahinter (eigene Blöcke „Von Papa · …“). Platten mit Standort (Feld „Standort“,
+z. B. „Clubraum“; leer = im Schrank) kommen als eigener Abschnitt ans Ende und werden dort neu gezählt. Jede Platte zeigt ihren Platz; die Blöcke
 stehen in `SCHRANK_BLOECKE` (platten.py). Auch über MCP (`sortierung: schrank`).
 
 Gespeichert in `/data/platten.json`, Cover in `/data/cover/` (IDs mit „p“). Platten kommen

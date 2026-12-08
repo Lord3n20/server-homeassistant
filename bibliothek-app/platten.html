@@ -184,6 +184,7 @@
 </main>
 
 <datalist id="genres"></datalist>
+<datalist id="standorte"></datalist>
 <datalist id="formate"><option value='12" Vinyl · Album'><option value='2×12" Vinyl · Album'><option value='7" Vinyl · Single'><option value='10" Vinyl'><option value='12" Vinyl · EP'><option value='12" Vinyl · Single'></datalist>
 
 <dialog id="dlg">
@@ -217,6 +218,7 @@
       </label>
       <label>Barcode<input name="barcode" inputmode="numeric"></label>
       <label>MusicBrainz-ID<input name="mbid"></label>
+      <label>Standort<input name="standort" list="standorte" placeholder="leer = bei mir im Schrank"></label>
     </div>
     <label>Begründung der Schätzung<textarea name="preis_begruendung" rows="2"></textarea></label>
     <p class="hinweis" id="e-stand"></p>
@@ -288,6 +290,8 @@ function zeichnen() {
     genres.map((g) => `<option${g === gewaehlt ? " selected" : ""}>${esc(g)}</option>`).join("");
   $("#genres").innerHTML = [...new Set([...genres, "Rock", "Pop", "Jazz", "Electronic", "Hip Hop", "Klassik", "Soul", "Funk", "Metal", "Punk"])]
     .map((g) => `<option value="${esc(g)}">`).join("");
+  $("#standorte").innerHTML = [...new Set(["Clubraum", ...platten.map((p) => p.standort).filter(Boolean)])]
+    .map((o) => `<option value="${esc(o)}">`).join("");
 
   const summe = platten.reduce((s, p) => s + (p.preis || 0), 0);
   const ohne = platten.filter((p) => !p.preis).length;
@@ -307,7 +311,7 @@ function zeichnen() {
     jahr: (a, b) => (a.jahr || "9999").localeCompare(b.jahr || "9999"),
     neu: (a, b) => (b.hinzugefuegt || "").localeCompare(a.hinzugefuegt || "") || platten.indexOf(b) - platten.indexOf(a),
     genre: (a, b) => (a.genre || "￿").localeCompare(b.genre || "￿", "de") || sortname(a.kuenstler).localeCompare(sortname(b.kuenstler), "de"),
-    schrank: (a, b) => (a.schrank?.nr ?? 1e9) - (b.schrank?.nr ?? 1e9),
+    schrank: (a, b) => (a.schrank?.reihe ?? 1e9) - (b.schrank?.reihe ?? 1e9),
   }[sort];
   const imSchrank = sort === "schrank";
   const liste = platten
@@ -319,12 +323,12 @@ function zeichnen() {
   $("#liste").innerHTML = liste.length ? liste.map((p, i) => `
     ${imSchrank && p.schrank && p.schrank.block !== liste[i - 1]?.schrank?.block ? `<li class="schrankblock">${esc(p.schrank.block)}</li>` : ""}
     <li data-id="${esc(p.id)}">
-      ${imSchrank && p.schrank ? `<span class="platz" title="Platz im Schrank">${p.schrank.nr}</span>` : ""}
+      ${imSchrank && p.schrank ? `<span class="platz" title="Platz ${p.schrank.ort === "Schrank" ? "im Schrank" : "– " + esc(p.schrank.ort)}">${p.schrank.nr}</span>` : ""}
       ${p.cover ? `<img class="mini quadrat" src="cover/${esc(p.cover)}" alt="" loading="lazy">` : '<span class="mini quadrat"></span>'}
       <div class="info" data-bearbeiten>
         <div class="titel">${esc(p.titel)}</div>
         <div class="autor">${esc(p.kuenstler || "Künstler unbekannt")}</div>
-        <div class="klein">${p.genre ? `<span class="genre">${esc(p.genre)}</span>` : ""}${p.zustand_platte ? `<span class="zustand" title="Platte / Hülle">${esc(p.zustand_platte)}${p.zustand_huelle ? " / " + esc(p.zustand_huelle) : ""}</span>` : ""}${esc([p.jahr, p.land, p.label, p.katalognummer, p.format, p.ausgabe].filter(Boolean).join(" · "))}</div>
+        <div class="klein">${p.standort ? `<span class="genre">Ort: ${esc(p.standort)}</span>` : ""}${p.genre ? `<span class="genre">${esc(p.genre)}</span>` : ""}${p.zustand_platte ? `<span class="zustand" title="Platte / Hülle">${esc(p.zustand_platte)}${p.zustand_huelle ? " / " + esc(p.zustand_huelle) : ""}</span>` : ""}${esc([p.jahr, p.land, p.label, p.katalognummer, p.format, p.ausgabe].filter(Boolean).join(" · "))}</div>
         ${p.preis_begruendung ? `<div class="begruendung">${esc(p.preis_begruendung)}</div>` : ""}
       </div>
       <div class="aktionen">
