@@ -27,7 +27,7 @@ ZUSTAND = ("", "M", "NM", "VG+", "VG", "G+", "G", "F", "P")
 MB_UA = "Bibliothek-HA-App/1.8 (private Plattensammlung)"
 FELDER = ("kuenstler", "titel", "ausgabe", "label", "katalognummer", "jahr", "land", "format", "genre",
           "barcode", "mbid", "zustand_platte", "zustand_huelle", "preis", "preis_spanne",
-          "preis_begruendung", "preis_stand", "kaufpreis", "notiz", "bewertung")
+          "preis_begruendung", "preis_stand", "kaufpreis", "notiz", "bewertung", "standort")
 
 lock = threading.Lock()
 _mb_lock = threading.Lock()
@@ -66,6 +66,13 @@ SCHRANK_BLOECKE = [
     ("Schlager, Mundart & Weihnachten", ("schlager", "karneval", "mundart", "volks", "christmas", "weihnacht")),
 ]
 SCHRANK_REST = "Ohne passendes Genre"
+# Platten von Papa (Notiz beginnt mit „Von Papa“) stehen getrennt hinter den eigenen, mit denselben Blöcken.
+# Platten mit Standort (z. B. „Clubraum“) liegen nicht im Schrank: je Standort eigener Abschnitt, eigene Zählung.
+SCHRANK_PAPA = "Von Papa"
+
+
+def von_papa(p):
+    return (p.get("notiz") or "").strip().lower().startswith("von papa")
 
 
 def schrank_block(p):
@@ -96,13 +103,27 @@ def schrank_name(p, block):
 
 def schrankschluessel(p):
     nr, _ = schrank_block(p)
-    return (nr, schrank_name(p, nr), p.get("jahr") or "9999", (p.get("titel") or "").lower())
+    return (von_papa(p), nr, schrank_name(p, nr), p.get("jahr") or "9999", (p.get("titel") or "").lower())
+
+
+def schrank_blockname(p):
+    teile = [(p.get("standort") or "").strip(), SCHRANK_PAPA if von_papa(p) else "", schrank_block(p)[1]]
+    return " · ".join(t for t in teile if t)
 
 
 def mit_schrank(platten):
-    """Kopien der Platten mit schrank = {block, nr} (Platz im Schrank, ab 1), Reihenfolge wie gespeichert."""
-    rang = {p["id"]: i for i, p in enumerate(sorted(platten, key=schrankschluessel), 1)}
-    return [p | {"schrank": {"block": schrank_block(p)[1], "nr": rang[p["id"]]}} for p in platten]
+    """Kopien der Platten mit schrank = {block, nr, ort, reihe}, Reihenfolge wie gespeichert.
+
+    nr = Platz ab 1, je Standort neu gezählt (leer = Enzos Schrank); reihe = Gesamtreihenfolge
+    (erst der Schrank, dann die anderen Standorte nach Name)."""
+    ort = lambda p: (p.get("standort") or "").strip()
+    reihe = sorted(platten, key=lambda p: (ort(p) != "", ort(p).lower(), schrankschluessel(p)))
+    rang, zaehler = {}, {}
+    for i, p in enumerate(reihe, 1):
+        zaehler[ort(p)] = zaehler.get(ort(p), 0) + 1
+        rang[p["id"]] = (zaehler[ort(p)], i)
+    return [p | {"schrank": {"block": schrank_blockname(p), "ort": ort(p) or "Schrank",
+                             "nr": rang[p["id"]][0], "reihe": rang[p["id"]][1]}} for p in platten]
 
 
 def gesamtwert(platten):
