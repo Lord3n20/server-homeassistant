@@ -53,6 +53,8 @@
   .liste { list-style: none; margin: 0; padding: 0; }
   .liste li { display: flex; gap: 12px; align-items: center; padding: 10px 4px; border-top: 1px solid var(--line); }
   .liste li:first-child { border-top: 0; }
+  .liste li.schrankblock { font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.8rem; padding-top: 18px; }
+  .liste .platz { min-width: 2.2em; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; color: var(--muted); }
   .liste .info { flex: 1; min-width: 0; cursor: pointer; }
   .liste .titel { font-weight: 600; }
   .liste .autor, .liste .klein { color: var(--muted); font-size: 0.85rem; }
@@ -173,6 +175,7 @@
         <option value="jahr">nach Jahr</option>
         <option value="neu">zuletzt hinzugefügt</option>
         <option value="genre">nach Genre</option>
+        <option value="schrank">für den Schrank</option>
       </select>
     </div>
     <div class="zaehler" id="zaehler"></div>
@@ -304,15 +307,19 @@ function zeichnen() {
     jahr: (a, b) => (a.jahr || "9999").localeCompare(b.jahr || "9999"),
     neu: (a, b) => (b.hinzugefuegt || "").localeCompare(a.hinzugefuegt || "") || platten.indexOf(b) - platten.indexOf(a),
     genre: (a, b) => (a.genre || "￿").localeCompare(b.genre || "￿", "de") || sortname(a.kuenstler).localeCompare(sortname(b.kuenstler), "de"),
+    schrank: (a, b) => (a.schrank?.nr ?? 1e9) - (b.schrank?.nr ?? 1e9),
   }[sort];
+  const imSchrank = sort === "schrank";
   const liste = platten
     .filter((p) => !gewaehlt || p.genre === gewaehlt)
     .filter((p) => !fp || (fp === "ohne" ? !p.preis : p.preis > 0))
     .filter((p) => !q || [p.kuenstler, p.titel, p.label, p.katalognummer, p.genre, p.barcode, p.notiz].join(" ").toLowerCase().includes(q))
     .sort(vergleich);
 
-  $("#liste").innerHTML = liste.length ? liste.map((p) => `
+  $("#liste").innerHTML = liste.length ? liste.map((p, i) => `
+    ${imSchrank && p.schrank && p.schrank.block !== liste[i - 1]?.schrank?.block ? `<li class="schrankblock">${esc(p.schrank.block)}</li>` : ""}
     <li data-id="${esc(p.id)}">
+      ${imSchrank && p.schrank ? `<span class="platz" title="Platz im Schrank">${p.schrank.nr}</span>` : ""}
       ${p.cover ? `<img class="mini quadrat" src="cover/${esc(p.cover)}" alt="" loading="lazy">` : '<span class="mini quadrat"></span>'}
       <div class="info" data-bearbeiten>
         <div class="titel">${esc(p.titel)}</div>

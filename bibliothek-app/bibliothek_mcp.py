@@ -166,7 +166,7 @@ P_AENDERBAR = {
 
 
 def t_p_auflisten(a):
-    platten = sorted(pl.laden(), key=pl.sortierschluessel)
+    platten = sorted(pl.mit_schrank(pl.laden()), key=pl.sortierschluessel)
     alle = platten
     q = (a.get("suche") or "").lower().strip()
     if q:
@@ -185,11 +185,13 @@ def t_p_auflisten(a):
         platten.sort(key=lambda x: x.get("hinzugefuegt") or "", reverse=True)
     elif sortierung == "titel":
         platten.sort(key=lambda x: (x.get("titel") or "").lower())
+    elif sortierung == "schrank":
+        platten.sort(key=lambda x: x["schrank"]["nr"])
     limit = max(1, min(int(a.get("limit") or 100), 500))
     return {"anzahl": len(alle), "gesamtwert_eur": pl.gesamtwert(alle),
             "ohne_preis": sum(1 for x in alle if not x.get("preis")),
             "treffer": len(platten), "gezeigt": min(len(platten), limit),
-            "platten": [{k: x.get(k) for k in P_KURZ} for x in platten[:limit]]}
+            "platten": [{k: x.get(k) for k in P_KURZ + ("schrank",)} for x in platten[:limit]]}
 
 
 def t_p_details(a):
@@ -231,11 +233,13 @@ PREIS_HINWEIS = ("Preis immer mitgeben: geschätzter heutiger Gebrauchtmarktwert
 TOOLS += [
     ("platten_auflisten", t_p_auflisten, True,
      "Schallplatten in Enzos Sammlung auflisten und filtern (sortiert nach Künstler, dann Jahr). "
-     "Liefert Anzahl, geschätzten Gesamtwert und wie viele noch keinen Preis haben.",
+     "Liefert Anzahl, geschätzten Gesamtwert und wie viele noch keinen Preis haben. "
+     "sortierung schrank = Einräumreihenfolge im Plattenschrank (Genre-Blöcke, darin A–Z, Klassik nach Komponist); "
+     "jede Platte trägt schrank = {block, nr} (Platz im Schrank).",
      schema({"suche": {"type": "string", "description": "Text in Künstler, Titel, Label, Katalognummer, Barcode, Genre, Notiz"},
              "genre": {"type": "string"},
              "ohne_preis": {"type": "boolean", "description": "nur Platten ohne Preisschätzung"},
-             "sortierung": {"type": "string", "enum": ["kuenstler", "titel", "wert", "jahr", "neu"], "default": "kuenstler"},
+             "sortierung": {"type": "string", "enum": ["kuenstler", "titel", "wert", "jahr", "neu", "schrank"], "default": "kuenstler"},
              "limit": {"type": "integer", "minimum": 1, "maximum": 500, "default": 100}})),
     ("platte_details", t_p_details, True, "Alle Angaben zu einer Platte (inkl. Preisbegründung, Kaufpreis, Notiz).",
      schema({"id": {"type": "string"}}, ["id"])),
