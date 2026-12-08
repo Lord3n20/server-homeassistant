@@ -46,6 +46,11 @@ Künstler und Titel passen); „Cover suchen“ beim Bearbeiten zeigt alle Vorsc
 Format, Zustand von Platte und Hülle (Goldmine: M … P), geschätzter Wert in Euro mit Spanne,
 Begründung und Datum, Kaufpreis, Bewertung, Notiz. Oben steht der geschätzte Gesamtwert.
 
+Sortierung „für den Schrank“ = Einräumreihenfolge: Genre-Blöcke (Klassik & Oper, Jazz, Rock/Folk/Blues,
+Pop/Disco/Elektro, Schlager/Mundart/Weihnachten, zuletzt ohne passendes Genre), darin nach Künstler ohne
+Artikel und Jahr, Klassik nach Komponist („Smetana: …“ im Titel). Jede Platte zeigt ihren Platz; die Blöcke
+stehen in `SCHRANK_BLOECKE` (platten.py). Auch über MCP (`sortierung: schrank`).
+
 Gespeichert in `/data/platten.json`, Cover in `/data/cover/` (IDs mit „p“). Platten kommen
 nicht auf die Website.
 

@@ -55,6 +55,56 @@ def sortierschluessel(p):
     return (k, p.get("jahr") or "9999", (p.get("titel") or "").lower())
 
 
+# ---------- Schrank-Sortierung ----------
+# Genre-Blöcke in Schrankreihenfolge; ein Genre gehört zum ersten Block, dessen Stichwort darin vorkommt.
+SCHRANK_BLOECKE = [
+    ("Klassik & Oper", ("klassik", "classical", "oper", "barock")),
+    ("Jazz", ("jazz", "boogie", "swing")),
+    ("Rock, Folk & Blues", ("rock", "folk", "blues", "beat", "country", "punk")),
+    ("Pop, Disco & Elektro", ("pop", "electr", "elektro", "synth", "disco", "dance", "soul", "funk",
+                              "latin", "vocal", "soundtrack", "hip hop", "house", "techno")),
+    ("Schlager, Mundart & Weihnachten", ("schlager", "karneval", "mundart", "volks", "christmas", "weihnacht")),
+]
+SCHRANK_REST = "Ohne passendes Genre"
+
+
+def schrank_block(p):
+    g = (p.get("genre") or "").lower()
+    # Schlager/Karneval/Weihnachten zuerst prüfen, sonst landet z. B. „Schlager-Pop“ bei Pop
+    letzter = len(SCHRANK_BLOECKE) - 1
+    for nr in [letzter] + list(range(letzter)):
+        name, worte = SCHRANK_BLOECKE[nr]
+        if any(w in g for w in worte):
+            return nr, name
+    return len(SCHRANK_BLOECKE), SCHRANK_REST
+
+
+def _ohne_akzent(s):
+    import unicodedata
+    return "".join(c for c in unicodedata.normalize("NFKD", s) if not unicodedata.combining(c))
+
+
+def schrank_name(p, block):
+    """In der Klassik nach Komponist („Smetana: …“ im Titel), sonst nach Künstler (ohne Artikel)."""
+    if block == 0:
+        titel = p.get("titel") or ""
+        if ":" in titel:
+            komponist = titel.split(":")[0].strip().split()[-1]
+            return _ohne_akzent(komponist.lower())
+    return _ohne_akzent(sortierschluessel(p)[0])
+
+
+def schrankschluessel(p):
+    nr, _ = schrank_block(p)
+    return (nr, schrank_name(p, nr), p.get("jahr") or "9999", (p.get("titel") or "").lower())
+
+
+def mit_schrank(platten):
+    """Kopien der Platten mit schrank = {block, nr} (Platz im Schrank, ab 1), Reihenfolge wie gespeichert."""
+    rang = {p["id"]: i for i, p in enumerate(sorted(platten, key=schrankschluessel), 1)}
+    return [p | {"schrank": {"block": schrank_block(p)[1], "nr": rang[p["id"]]}} for p in platten]
+
+
 def gesamtwert(platten):
     return round(sum(p.get("preis") or 0 for p in platten), 2)
 
@@ -415,7 +465,7 @@ def http_get(h, p):
     if p.path == "/api/platten":
         with lock:
             platten = laden()
-        return h.antwort(200, {"platten": platten, "gesamtwert": gesamtwert(platten)})
+        return h.antwort(200, {"platten": mit_schrank(platten), "gesamtwert": gesamtwert(platten)})
     m = re.fullmatch(r"/api/platten/(p\w+)/cover-vorschlaege", p.path)
     if m:
         with lock:
