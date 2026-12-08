@@ -2,7 +2,7 @@
 FROM python:3.13-alpine
 
 # Quelltext: fester Commit aus https://github.com/Lord3n20/budget
-ARG BUDGET_COMMIT=1af475ded02c7f8349b369ab44e3660417c7bef8
+ARG BUDGET_COMMIT=b6574d4f0a865d8f65b9934d9b8260a37f34974e
 RUN set -e; mkdir -p /app /tmp/budget; \
     wget -q -O /tmp/budget.tar.gz "https://codeload.github.com/Lord3n20/budget/tar.gz/${BUDGET_COMMIT}"; \
     tar -xzf /tmp/budget.tar.gz -C /tmp/budget --strip-components=1; \
