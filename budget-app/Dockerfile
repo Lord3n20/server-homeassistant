@@ -3,7 +3,7 @@ FROM python:3.13-alpine
 RUN pip install --no-cache-dir cryptography==50.0.2
 
 # Quelltext: fester Commit aus https://github.com/Lord3n20/budget
-ARG BUDGET_COMMIT=95e61749db168d4ef543772b918daf4d47e8380d
+ARG BUDGET_COMMIT=70bdca96a67ed6b1cf3146ec9399d477f57c74f2
 RUN set -e; mkdir -p /app /tmp/budget; \
     wget -q -O /tmp/budget.tar.gz "https://codeload.github.com/Lord3n20/budget/tar.gz/${BUDGET_COMMIT}"; \
     tar -xzf /tmp/budget.tar.gz -C /tmp/budget --strip-components=1; \
