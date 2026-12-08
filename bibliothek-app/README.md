@@ -47,7 +47,7 @@ Format, Zustand von Platte und Hülle (Goldmine: M … P), geschätzter Wert in 
 Begründung und Datum, Kaufpreis, Bewertung, Notiz. Oben steht der geschätzte Gesamtwert.
 
 Sortierung „für den Schrank“ = Einräumreihenfolge: Genre-Blöcke (Klassik & Oper, Jazz, Rock/Folk/Blues,
-Pop/Disco/Elektro, Schlager/Mundart/Weihnachten, zuletzt ohne passendes Genre), darin nach Künstler ohne
+Pop/Disco/Elektro, Schlager/Mundart/Weihnachten, Studentenlieder & Parodie, zuletzt ohne passendes Genre), darin nach Künstler ohne
 Artikel und Jahr, Klassik nach Komponist („Smetana: …“ im Titel). Platten, deren Notiz mit „Von Papa“
 beginnt, stehen getrennt dahinter (eigene Blöcke „Von Papa · …“). Platten mit Standort (Feld „Standort“,
 z. B. „Clubraum“; leer = im Schrank) kommen als eigener Abschnitt ans Ende und werden dort neu gezählt. Jede Platte zeigt ihren Platz; die Blöcke
