@@ -1,6 +1,6 @@
 name: "nginx Webserver"
 description: "a simple nginx webserver"
-version: "2.0.4"
+version: "2.0.5"
 slug: "nginx_webserver"
 init: false
 arch:
