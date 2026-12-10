@@ -12,6 +12,7 @@ This is a repo of simple Home Assistant Apps for serving stuff.\
 | `minecraft-server-app` | Minecraft Java server (Paper) |
 | `nextcloud-bruecke-app` | serves Nextcloud folders read-only over NFSv3 inside the app network |
 | `nginx-webserver-app` | simple nginx web server |
+| `download-mirror-app` | Datei-Mirror für downloads.enzoth.ink (Verzeichnis-Listing, nur lesen) |
 | `nokia-bridge-app` | Home Assistant dashboard for an old Nokia phone |
 | `nokia-signal-app` | Signal for an old Nokia phone |
 | `pumpkin-server-app` | Minecraft server in Rust (Pumpkin) |

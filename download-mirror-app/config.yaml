@@ -1,0 +1,13 @@
+name: "Download-Mirror"
+description: "Datei-Mirror für downloads.enzoth.ink: Verzeichnis-Listing aus /media/download, nur lesen"
+version: "1.0.0"
+slug: "download_mirror"
+init: false
+arch:
+  - aarch64
+  - amd64
+startup: services
+# Kein Host-Port: NPM erreicht das Add-on intern als 91c9b2fc-download-mirror:8080
+map:
+  - type: media
+    read_only: true
