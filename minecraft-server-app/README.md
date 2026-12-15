@@ -1,20 +1,21 @@
-Very simple minecraft java paper server based on https://github.com/itzg/docker-minecraft-server \
-without whitelist\
-Port 25565\
-Survival\
-Maybe options will be added later
+Vanilla Minecraft Java server on Fabric, based on https://github.com/itzg/docker-minecraft-server.
+Ports: 25565/tcp (game), 24454/udp (Simple Voice Chat). Whitelist on, server hidden from pings.
 
-Minecraft version (`version`, default `LATEST`) and world folder (`welt`, default `world`) are app options.
-Minecraft cannot load a world in an older version than the one that last saved it (Paper refuses to start),
-so for a downgrade pick a new world name or restore a backup from that version; the current world stays untouched.
-The plugins are optional (`?` in `MODRINTH_PROJECTS`): if one has no build for the chosen version, the server starts without it.
+Server-side mods (downloaded from Modrinth on every start, newest build for `version`):
+- Fabric API
+- Lithium, FerriteCore: performance and RAM, gameplay stays vanilla
+- Voxy Server Side: sends far terrain to players with the Voxy client mod
+- Chunky: pre-generates the world (`pregen_radius` blocks around 0 0, started once per world)
+- Simple Voice Chat, AppleSkin, Universal Graves: optional for players / items stay in a grave on death
 
-RAM, view distance, simulation distance and the security settings (enforce whitelist, visibility in the server list,
-proxy blocking, packet limit) can be changed in the app's Configuration tab (restart the app afterwards).
-RCON stays enabled for the console but is not published as a port.
+Players need for Voxy: Fabric, Sodium, Voxy and Voxy Server Side (same Minecraft version as the server).
+Everything else is optional on the client; vanilla clients can join too.
 
-Plugins (downloaded from Modrinth on every start): Voxy Server Side (sends far terrain to players
-with the Voxy client mod, same Minecraft version needed) and Chunky (pre-generating chunks).
+`version` defaults to 26.3 because Voxy and Voxy Server Side have no newer build yet. Minecraft cannot
+load a world in an older version than the one that last saved it, so for a downgrade pick a new world name.
+
+Whitelist and ops are add-on options; they replace whitelist.json/ops.json on every start.
 
 Console: the sidebar entry "Minecraft-Konsole" (admins only, via Ingress) shows the live server log and
-sends commands through RCON, e.g. `list`, `say …`, `chunky progress`.
+sends commands through RCON, e.g. `list`, `say …`, `chunky progress`. RCON is not published as a port.
+The number of players online is reported as `sensor.minecraft_spieler`.

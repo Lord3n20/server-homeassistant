@@ -1,18 +1,34 @@
 #!/bin/bash
-# Take Minecraft version, world folder, RAM, distances and security settings from the add-on options (HA UI), then start the itzg server
+# Take the add-on options (HA UI), then start the itzg server (Fabric + mods from Modrinth)
 OPTIONS=/data/options.json
+o() { jq -r "$1" "$OPTIONS"; }
 if [ -f "$OPTIONS" ]; then
-  export VERSION="$(jq -r '.version // "LATEST"' "$OPTIONS")"
-  export LEVEL="$(jq -r '.welt // "world"' "$OPTIONS")"
-  export INIT_MEMORY="$(jq -r '.init_memory' "$OPTIONS")"
-  export MAX_MEMORY="$(jq -r '.max_memory' "$OPTIONS")"
-  export VIEW_DISTANCE="$(jq -r '.view_distance' "$OPTIONS")"
-  export SIMULATION_DISTANCE="$(jq -r '.simulation_distance' "$OPTIONS")"
-  export ENFORCE_WHITELIST="$(jq -r '.enforce_whitelist | if . == null then true else . end' "$OPTIONS")"
-  export ENABLE_STATUS="$(jq -r '.enable_status | if . == null then false else . end' "$OPTIONS")"
-  export PREVENT_PROXY_CONNECTIONS="$(jq -r '.prevent_proxy_connections | if . == null then true else . end' "$OPTIONS")"
-  export RATE_LIMIT="$(jq -r '.rate_limit | if . == null then 500 else . end' "$OPTIONS")"
+  export VERSION="$(o '.version // "26.3"')"
+  export LEVEL="$(o '.welt // "world"')"
+  export MOTD="$(o '.motd // "Stierzunge"')"
+  export MAX_PLAYERS="$(o '.max_players // 10')"
+  export DIFFICULTY="$(o '.schwierigkeit // "normal"')"
+  export INIT_MEMORY="$(o '.init_memory')"
+  export MAX_MEMORY="$(o '.max_memory')"
+  export VIEW_DISTANCE="$(o '.view_distance')"
+  export SIMULATION_DISTANCE="$(o '.simulation_distance')"
+  export ENFORCE_WHITELIST="$(o '.enforce_whitelist | if . == null then true else . end')"
+  export ENABLE_STATUS="$(o '.enable_status | if . == null then false else . end')"
+  export PREVENT_PROXY_CONNECTIONS="$(o '.prevent_proxy_connections | if . == null then true else . end')"
+  export RATE_LIMIT="$(o '.rate_limit | if . == null then 500 else . end')"
+  export WHITELIST="$(o '(.whitelist // []) | join(",")')"
+  export OPS="$(o '(.ops // []) | join(",")')"
+  export PREGEN_RADIUS="$(o '.pregen_radius // 0')"
 fi
-# Console panel for the HA sidebar (Ingress, port 8099), next to the server
+# The options are the truth: names removed there also leave whitelist.json/ops.json
+export ENABLE_WHITELIST=TRUE
+export EXISTING_WHITELIST_FILE=SYNCHRONIZE
+export EXISTING_OPS_FILE=SYNCHRONIZE
+# Server-side mods, newest build for VERSION. "?" = optional: without a build for VERSION the server starts without it.
+# Voxy Server Side only exists up to 26.3, like the Voxy client mod.
+export MODRINTH_PROJECTS="fabric-api,lithium?,ferrite-core?,voxy-server-side?,simple-voice-chat?,chunky?,appleskin?,universal-graves?"
+export MODRINTH_DOWNLOAD_DEPENDENCIES=required
+export REMOVE_OLD_MODS=TRUE
+# Console panel for the HA sidebar (Ingress, port 8099), player sensor and pre-generation, next to the server
 python3 /konsole.py &
 exec /image/scripts/start "$@"

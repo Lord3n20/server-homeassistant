@@ -1,4 +1,4 @@
-FROM itzg/minecraft-server:latest
+FROM itzg/minecraft-server:java25
 
 COPY run.sh /run.sh
 COPY konsole.py /konsole.py

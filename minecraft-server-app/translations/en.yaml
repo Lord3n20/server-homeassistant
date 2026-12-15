@@ -5,6 +5,24 @@ configuration:
   welt:
     name: World
     description: World folder name (default world). A new name creates a new world, the old one is kept
+  motd:
+    name: Server name
+    description: Text in the server list
+  max_players:
+    name: Max players
+    description: Online at the same time
+  schwierigkeit:
+    name: Difficulty
+    description: peaceful, easy, normal or hard
+  whitelist:
+    name: Whitelist
+    description: Player names allowed to join (replaces whitelist.json on every start)
+  ops:
+    name: Operators
+    description: Player names with admin rights in game
+  pregen_radius:
+    name: Pre-generation
+    description: Radius in blocks around 0 0, generated once per world with Chunky (0 = off); Voxy players see this terrain from the start
   max_memory:
     name: Max RAM
     description: Maximum Java heap, e.g. 4G or 3072M
