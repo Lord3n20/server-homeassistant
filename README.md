@@ -9,13 +9,12 @@ This is a repo of simple Home Assistant Apps for serving stuff.\
 | `budget-app` | household ledger in GnuCash format; only the packaging, source and desktop program are in [Lord3n20/budget](https://github.com/Lord3n20/budget) |
 | `colibri-app` | local language model ([colibri](https://github.com/JustVugg/colibri)) for the budget app |
 | `matrix-server-app` | federating Matrix homeserver (Continuwuity), registers bridges from `/share/matrix/appservices` |
-| `minecraft-server-app` | Minecraft Java server (Paper) |
+| `minecraft-server-app` | Minecraft Java server (Fabric, Voxy LOD, QoL mods) |
 | `nextcloud-bruecke-app` | serves Nextcloud folders read-only over NFSv3 inside the app network |
 | `nginx-webserver-app` | simple nginx web server |
 | `download-mirror-app` | Datei-Mirror für downloads.enzoth.ink (Verzeichnis-Listing, nur lesen) |
 | `nokia-bridge-app` | Home Assistant dashboard for an old Nokia phone |
 | `nokia-signal-app` | Signal for an old Nokia phone |
-| `pumpkin-server-app` | Minecraft server in Rust (Pumpkin) |
 | `routing-core-app` | public-transport router of [SchnellWeg](https://github.com/Lord3n20/SchnellWeg) (prebuilt image) |
 | `routing-jobs-app` | data jobs of SchnellWeg (prebuilt image) |
 | `searxng-app` | private metasearch engine for the budget report |

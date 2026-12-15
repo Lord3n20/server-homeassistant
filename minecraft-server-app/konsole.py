@@ -4,11 +4,17 @@
 Shows logs/latest.log live and sends commands with rcon-cli. Only answers
 requests coming through Home Assistant's Ingress proxy, so the panel is as
 protected as Home Assistant itself (admins only, see panel_admin).
+Every minute it reports the number of players online to Home Assistant as
+sensor.minecraft_spieler. Once per world it starts Chunky pre-generation
+(option pregen_radius), so Voxy Server Side has far terrain to send.
 """
 import json
 import os
 import re
 import subprocess
+import threading
+import time
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PORT = 8099
@@ -53,6 +59,43 @@ def run_command(cmd):
     if r.returncode != 0:
         return False, out or "Server nicht erreichbar – läuft er noch oder startet gerade?"
     return True, out
+
+
+SENSOR_URL = "http://supervisor/core/api/states/sensor.minecraft_spieler"
+
+
+def players_sensor():
+    """Sends the player count to Home Assistant every minute; skips while RCON is not reachable."""
+    while True:
+        ok, out = run_command("list")
+        m = re.search(r"There are (\d+) of a max of (\d+)", out) if ok else None
+        if m:
+            body = json.dumps({"state": int(m.group(1)), "attributes": {
+                "friendly_name": "Minecraft – Spieler online", "unit_of_measurement": "Spieler",
+                "state_class": "measurement", "icon": "mdi:minecraft", "max_players": int(m.group(2))}})
+            try:
+                req = urllib.request.Request(SENSOR_URL, body.encode(), method="POST", headers={
+                    "Authorization": "Bearer " + os.environ["SUPERVISOR_TOKEN"],
+                    "Content-Type": "application/json"})
+                urllib.request.urlopen(req, timeout=10).close()
+            except (OSError, KeyError) as e:
+                print(f"Spielerzahl nicht gemeldet: {e}", flush=True)
+        time.sleep(60)
+
+
+def pregen():
+    """Waits for the server, then continues an interrupted Chunky run or starts the first one for this world."""
+    radius = int(os.environ.get("PREGEN_RADIUS") or 0)
+    marker = f"/data/.pregen-{os.environ.get('LEVEL', 'world')}"
+    while not run_command("list")[0]:
+        time.sleep(15)
+    if os.path.exists(marker):
+        run_command("chunky continue")
+    elif radius > 0:
+        for cmd in ("chunky world minecraft:overworld", "chunky shape square", "chunky center 0 0",
+                    f"chunky radius {radius}", "chunky start"):
+            run_command(cmd)
+        open(marker, "w").close()
 
 
 PAGE = """<!doctype html>
@@ -200,4 +243,6 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    threading.Thread(target=players_sensor, daemon=True).start()
+    threading.Thread(target=pregen, daemon=True).start()
     ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()

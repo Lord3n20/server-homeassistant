@@ -1,12 +1,14 @@
 name: Minecraft Server
-description: minecraft server with itzg/minecraft-server
+description: Vanilla Minecraft Java server (Fabric) with Voxy LOD support and small quality-of-life mods
 slug: minecraft_server
+# Player count as sensor.minecraft_spieler (Core API)
 homeassistant_api: true
-version: "3.5.0"
+version: "4.0.0"
 arch:
-  - aarch64
   - amd64
 startup: services
+# Time for the world save on stop
+timeout: 120
 ingress: true
 ingress_port: 8099
 panel_icon: mdi:minecraft
@@ -18,19 +20,25 @@ ports:
 environment:
   EULA: "TRUE"
   TZ: "Europe/Berlin"
-  DIFFICULTY: "2"
-  MAX_PLAYERS: "10"
-  MOTD: "Stierzunge"
   SERVER_PORT: "25565"
-  TYPE: "PAPER"
-  MODRINTH_PROJECTS: "voxy-server-side?,chunky?"
+  TYPE: "FABRIC"
 options:
-  version: "LATEST"
+  version: "26.3"
   welt: "world"
-  max_memory: "4G"
+  motd: "Stierzunge"
+  max_players: 10
+  schwierigkeit: "normal"
+  whitelist:
+    - 3n20
+    - drkcdmy
+    - tierlunge
+  ops:
+    - 3n20
+  max_memory: "3G"
   init_memory: "1G"
-  view_distance: 12
+  view_distance: 10
   simulation_distance: 8
+  pregen_radius: 2000
   enforce_whitelist: true
   enable_status: false
   prevent_proxy_connections: true
@@ -38,10 +46,18 @@ options:
 schema:
   version: match(^(LATEST|[0-9]+(\.[0-9]+){1,2})$)
   welt: match(^[A-Za-z0-9_-]+$)
+  motd: str
+  max_players: int(1,100)
+  schwierigkeit: list(peaceful|easy|normal|hard)
+  whitelist:
+    - match(^[A-Za-z0-9_]{3,16}$)
+  ops:
+    - match(^[A-Za-z0-9_]{3,16}$)
   max_memory: match(^[0-9]+[MG]$)
   init_memory: match(^[0-9]+[MG]$)
   view_distance: int(3,32)
   simulation_distance: int(3,32)
+  pregen_radius: int(0,30000)
   enforce_whitelist: bool
   enable_status: bool
   prevent_proxy_connections: bool
