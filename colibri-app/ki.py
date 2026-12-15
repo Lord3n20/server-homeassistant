@@ -7,6 +7,8 @@
 - Gedrosselt: wenige Threads, nice 19, ionice idle, nur `experten_je_schicht` Experten im RAM (der Rest
   kommt bei Bedarf von der SSD). Gestartet wird nur, wenn danach noch `ram_reserve_gb` frei bleiben;
   fällt der freie Speicher während des Laufs unter 60 % der Reserve, wird die Engine beendet.
+- Fehlt der RAM zwischen 2 und 8 Uhr, bittet der Pförtner den Minecraft-Server (App minecraft_server) um eine
+  Pause: der kündigt sie Spielern an, fährt herunter und startet von selbst wieder, wenn die Engine aus ist.
 """
 import ipaddress
 import json
@@ -32,6 +34,8 @@ ENGINE_PORT = 8001
 BEDARF_GB = 2.8  # gemessen: 2,5 GB RSS mit 4 Experten je Schicht, dazu das Gateway
 NETZ = ipaddress.ip_network("172.30.32.0/23")
 MAX_KOERPER = 2 * 1024 * 1024
+MINECRAFT = "http://91c9b2fc-minecraft-server:8099/pause"
+PAUSE_STUNDEN = range(2, 8)  # nur in dieser Zeit darf Minecraft für die KI herunterfahren
 
 
 def optionen():
@@ -94,6 +98,25 @@ def _get(pfad, timeout=5):
         return json.load(r)
 
 
+def minecraft_pause(noetig):
+    """Bittet nachts den Minecraft-Server um eine Pause und wartet, bis genug RAM frei ist. Gibt den freien RAM zurück."""
+    if time.localtime().tm_hour not in PAUSE_STUNDEN:
+        return frei_gb()
+    try:
+        req = urllib.request.Request(MINECRAFT, b"{}", {"Content-Type": "application/json"}, method="POST")
+        with urllib.request.urlopen(req, timeout=10) as r:
+            warten = int(json.load(r).get("sekunden", 0))
+    except (OSError, ValueError):
+        return frei_gb()  # Minecraft läuft nicht oder lehnt ab
+    print(f"Zu wenig RAM: Minecraft macht Pause (in {warten} s herunter)")
+    ende = time.time() + warten + 240
+    while time.time() < ende:
+        if frei_gb() >= noetig:
+            break
+        time.sleep(5)
+    return frei_gb()
+
+
 def starten():
     """Engine starten, falls sie nicht läuft. Wirft RuntimeError mit lesbarem Grund."""
     with engine_lock:
@@ -103,6 +126,8 @@ def starten():
         if zustand["modell"] != "bereit":
             raise RuntimeError(f"Modell {zustand['modell']}")
         frei = frei_gb()
+        if frei < BEDARF_GB + OPT["reserve"]:
+            frei = minecraft_pause(BEDARF_GB + OPT["reserve"])
         if frei < BEDARF_GB + OPT["reserve"]:
             raise RuntimeError(f"Zu wenig freier RAM ({frei:.1f} GB frei, nötig {BEDARF_GB + OPT['reserve']:.1f} GB)")
         env = {**os.environ, "OMP_NUM_THREADS": str(OPT["threads"]), "CAP_RAISE": "0", "PYTHONUNBUFFERED": "1"}

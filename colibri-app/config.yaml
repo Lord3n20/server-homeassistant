@@ -1,6 +1,6 @@
 name: "KI (colibri)"
 description: "Lokale KI für die Budget-App: Qwen3.6-35B über colibri, stark gedrosselt, nur im App-Netz erreichbar"
-version: "0.1.1"
+version: "0.2.0"
 slug: "colibri"
 arch:
   - amd64

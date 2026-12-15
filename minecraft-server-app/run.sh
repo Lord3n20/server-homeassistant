@@ -31,4 +31,16 @@ export MODRINTH_DOWNLOAD_DEPENDENCIES=required
 export REMOVE_OLD_MODS=TRUE
 # Console panel for the HA sidebar (Ingress, port 8099), player sensor and pre-generation, next to the server
 python3 /konsole.py &
-exec /image/scripts/start "$@"
+# Loop instead of exec: during a night pause for the local AI (konsole.py writes /tmp/pause and stops the server)
+# the container stays up and the server starts again once the file is gone. Any other end of the server ends the add-on.
+trap 'kill -TERM "$pid" 2>/dev/null; wait "$pid"; rm -f /tmp/pause; exit 0' TERM INT
+while true; do
+  /image/scripts/start "$@" &
+  pid=$!
+  wait "$pid"
+  code=$?
+  [ -f /tmp/pause ] || exit "$code"
+  echo "[pause] Server pausiert für die lokale KI"
+  while [ -f /tmp/pause ]; do sleep 10; done
+  echo "[pause] Server startet wieder"
+done

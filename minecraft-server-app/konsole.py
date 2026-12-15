@@ -7,7 +7,10 @@ protected as Home Assistant itself (admins only, see panel_admin).
 Every minute it reports the number of players online to Home Assistant as
 sensor.minecraft_spieler. Once per world it starts Chunky pre-generation
 (option pregen_radius), so Voxy Server Side has far terrain to send.
+Between 2 and 8 o'clock the local AI (app colibri) may ask for a pause (POST /pause from the app network):
+players get a countdown, the server stops, and starts again when the AI is done (8 o'clock at the latest).
 """
+import ipaddress
 import json
 import os
 import re
@@ -96,6 +99,79 @@ def pregen():
                     f"chunky radius {radius}", "chunky start"):
             run_command(cmd)
         open(marker, "w").close()
+
+
+APP_NET = ipaddress.ip_network("172.30.32.0/23")
+COLIBRI = "http://91c9b2fc-colibri:8100/status"
+PAUSE_FILE = "/tmp/pause"
+PAUSE_HOURS = range(2, 8)
+pause_lock = threading.Lock()
+
+
+def players():
+    ok, out = run_command("list")
+    m = re.search(r"There are (\d+)", out) if ok else None
+    return int(m.group(1)) if m else None
+
+
+def countdown_seconds():
+    n = players()
+    return None if n is None else (300 if n else 0)
+
+
+def colibri_engine():
+    try:
+        with urllib.request.urlopen(COLIBRI, timeout=10) as r:
+            return json.load(r).get("engine", "")
+    except (OSError, ValueError):
+        return ""
+
+
+def pause(seconds):
+    """Countdown for players, stop, wait until colibri is done (or 8 o'clock), then let run.sh start the server again."""
+    try:
+        steps = [(300, "5 Minuten"), (60, "1 Minute"), (10, "10 Sekunden")]
+        left = seconds
+        for at, text in steps:
+            if left >= at:
+                time.sleep(left - at)
+                left = at
+                run_command(f"say Der Server macht gleich eine Pause für die lokale KI (bis spätestens 8 Uhr) – in {text}.")
+        time.sleep(left)
+        open(PAUSE_FILE, "w").close()
+        run_command("stop")
+        start, seen = time.time(), False
+        while True:
+            time.sleep(30)
+            engine = colibri_engine()
+            seen = seen or engine in ("startet", "läuft")
+            if time.localtime().tm_hour not in PAUSE_HOURS:
+                break
+            if seen and engine not in ("startet", "läuft"):
+                break
+            if not seen and time.time() - start > 20 * 60:
+                break
+    finally:
+        try:
+            os.remove(PAUSE_FILE)
+        except OSError:
+            pass
+        pause_lock.release()
+    threading.Thread(target=pregen, daemon=True).start()
+
+
+def request_pause():
+    """Answer to POST /pause: seconds until the server stops, or a reason why not."""
+    if time.localtime().tm_hour not in PAUSE_HOURS:
+        return 409, {"ok": False, "text": "Pause nur zwischen 2 und 8 Uhr"}
+    if not pause_lock.acquire(blocking=False):
+        return 409, {"ok": False, "text": "Pause läuft schon"}
+    seconds = countdown_seconds()
+    if seconds is None:
+        pause_lock.release()
+        return 409, {"ok": False, "text": "Server läuft nicht"}
+    threading.Thread(target=pause, args=(seconds,), daemon=True).start()
+    return 200, {"ok": True, "sekunden": seconds}
 
 
 PAGE = """<!doctype html>
@@ -227,6 +303,15 @@ class Handler(BaseHTTPRequestHandler):
         self._send(200, PAGE, "text/html")
 
     def do_POST(self):  # noqa: N802
+        if self.path == "/pause":
+            try:
+                ok = ipaddress.ip_address(self.client_address[0]) in APP_NET
+            except ValueError:
+                ok = False
+            if not ok:
+                return self._send(403, {"ok": False, "text": "nur aus dem App-Netz"})
+            code, body = request_pause()
+            return self._send(code, body)
         if not self._allowed():
             return
         if not self.path.split("?")[0].endswith("/befehl"):
