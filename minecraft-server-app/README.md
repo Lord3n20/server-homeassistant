@@ -19,3 +19,7 @@ Whitelist and ops are add-on options; they replace whitelist.json/ops.json on ev
 Console: the sidebar entry "Minecraft-Konsole" (admins only, via Ingress) shows the live server log and
 sends commands through RCON, e.g. `list`, `say …`, `chunky progress`. RCON is not published as a port.
 The number of players online is reported as `sensor.minecraft_spieler`.
+
+Night pause for the local AI: between 2 and 8 o'clock the app "KI (colibri)" may ask the server to pause when
+RAM is short. Players see a 5-minute countdown in chat (no countdown when nobody is online), the server stops,
+and starts again when the AI is done, at 8 o'clock at the latest.
