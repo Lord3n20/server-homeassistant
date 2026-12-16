@@ -86,18 +86,40 @@ def players_sensor():
         time.sleep(60)
 
 
+def spawn_claim(welt):
+    """Once per world and size: Flan admin claim over the spawn protection area (corners from spawnschutz.py)."""
+    try:
+        x1, z1, x2, z2 = open(f"{welt}/datapacks/spawnschutz/claim.txt").read().split()
+    except OSError:
+        return
+    marker = f"{welt}/.flan-claim-{x1}-{z1}-{x2}-{z2}"
+    if os.path.exists(marker):
+        return
+    run_command(f"forceload add {x1} {z1} {x2} {z2}")
+    for _ in range(12):  # the corners must be loaded; forced chunks load over the next ticks
+        time.sleep(5)
+        ok, out = run_command(f"flan add {x1} -64 {z1} {x2} 319 {z2} minecraft:overworld +Admin")
+        if "not loaded" not in out.lower():
+            break
+    run_command("forceload remove all")
+    print(f"[spawnschutz] Flan-Claim: {out.strip()}", flush=True)
+    if ok and out.strip() and "fail" not in out.lower():
+        open(marker, "w").close()
+
+
 def pregen():
     """Waits for the server, then continues an interrupted Chunky run or starts the first one for this world."""
     radius = int(os.environ.get("PREGEN_RADIUS") or 0)
     marker = f"/data/.pregen-{os.environ.get('LEVEL', 'world')}"
     while not run_command("list")[0]:
         time.sleep(15)
-    # New world: level.dat (spawn point) only exists now, so write the spawn protection pack and load it
+    # Spawn protection again now that the server runs: a new world has level.dat (spawn point) only now,
+    # and Flan has written its config on the first start. Then load both.
     welt = f"/data/{os.environ.get('LEVEL', 'world')}"
-    if not os.path.exists(f"{welt}/datapacks/spawnschutz"):
-        subprocess.run(["python3", "/spawnschutz.py", welt, os.environ.get("SPAWNSCHUTZ") or "0"])
-        if os.path.exists(f"{welt}/datapacks/spawnschutz"):
-            run_command("reload")
+    subprocess.run(["python3", "/spawnschutz.py", welt, os.environ.get("SPAWNSCHUTZ") or "0"])
+    run_command("reload")
+    run_command("flan reload")
+    spawn_claim(welt)
     if os.path.exists(marker):
         run_command("chunky continue")
     elif radius > 0:

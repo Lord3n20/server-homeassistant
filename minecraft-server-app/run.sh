@@ -27,13 +27,14 @@ export EXISTING_WHITELIST_FILE=SYNCHRONIZE
 export EXISTING_OPS_FILE=SYNCHRONIZE
 # Server-side mods, newest build for VERSION. "?" = optional: without a build for VERSION the server starts without it.
 # Simple Voice Chat only publishes betas. Voxy Server Side only exists up to 26.3, like the Voxy client mod.
-export MODRINTH_PROJECTS="fabric-api,tectonic,nullscape,towns-and-towers,moogs-voyager-structures,terralith,incendium:alpha,dungeons-and-taverns,structory,glitchcore:beta,serene-seasons:beta,serene-seasons-polymer,immersive-seasons,nature_reborn:beta,improved-weather,realistic-wildlife,global-events,villager-names-serilum,village-spawn-point,lithium?,ferrite-core?,voxy-server-side?,simple-voice-chat:beta,chunky?,appleskin?,universal-graves?"
+export MODRINTH_PROJECTS="fabric-api,tectonic,nullscape,towns-and-towers,moogs-voyager-structures,terralith,incendium:alpha,dungeons-and-taverns,structory,glitchcore:beta,serene-seasons:beta,serene-seasons-polymer,immersive-seasons,nature_reborn:beta,improved-weather,realistic-wildlife,global-events,villager-names-serilum,village-spawn-point,flan,lithium?,ferrite-core?,voxy-server-side?,simple-voice-chat:beta,chunky?,appleskin?,universal-graves?"
 export MODRINTH_DOWNLOAD_DEPENDENCIES=required
 export REMOVE_OLD_MODS=TRUE
 # Global Events: event every 30000 ticks (25 min); not a multiple of the day (24000), so events hit varying times of day
 export JVM_DD_OPTS="globalevents.takt:30000"
-# Spawn protection: no building for non-ops (vanilla), no hostile mobs (data pack, see spawnschutz.py)
-export SPAWN_PROTECTION="${SPAWNSCHUTZ:-0}"
+# Spawn protection: Flan admin claim (doors, beds, chests, signs allowed; no building) and
+# data pack against hostile mobs, see spawnschutz.py. Vanilla spawn protection would block doors and chests too.
+export SPAWN_PROTECTION=0
 # Console panel for the HA sidebar (Ingress, port 8099), player sensor and pre-generation, next to the server
 python3 /konsole.py &
 # Loop instead of exec: during a night pause for the local AI (konsole.py writes /tmp/pause and stops the server)
