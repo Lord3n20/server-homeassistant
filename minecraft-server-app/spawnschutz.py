@@ -33,10 +33,17 @@ schreiben("pack.mcmeta", json.dumps({"pack": {"description": "Spawnschutz", "min
 schreiben("data/spawnschutz/tags/entity_type/feinde.json", json.dumps(
     {"values": [{"id": "minecraft:" + f, "required": False} for f in FEINDE]}))
 schreiben("data/minecraft/tags/function/load.json", json.dumps({"values": ["spawnschutz:pruefen"]}))
+box = f"x={x - radius},y=-64,z={z - radius},dx={2 * radius},dy=400,dz={2 * radius}"
 schreiben("data/spawnschutz/function/pruefen.mcfunction",
-    f"execute in minecraft:overworld as @e[type=#spawnschutz:feinde,x={x - radius},y=-64,z={z - radius},"
-    f"dx={2 * radius},dy=400,dz={2 * radius}] at @s run function spawnschutz:weg\n"
+    f"execute in minecraft:overworld as @e[type=#spawnschutz:feinde,{box}] at @s run function spawnschutz:weg\n"
+    # notice on entering and leaving (the tag remembers who is inside)
+    f"execute in minecraft:overworld as @a[tag=!spawnschutz,{box}] run function spawnschutz:rein\n"
+    f"execute in minecraft:overworld as @a[tag=spawnschutz] unless entity @s[{box}] run function spawnschutz:raus\n"
     "schedule function spawnschutz:pruefen 1s replace\n")
 # into the void first, then kill: drops and XP fall out of the world
 schreiben("data/spawnschutz/function/weg.mcfunction", "tp @s ~ -200 ~\nkill @s\n")
+schreiben("data/spawnschutz/function/rein.mcfunction", "tag @s add spawnschutz\n"
+    'title @s actionbar {"text":"Spawnschutz: hier bist du sicher","color":"green"}\n')
+schreiben("data/spawnschutz/function/raus.mcfunction", "tag @s remove spawnschutz\n"
+    'title @s actionbar {"text":"Du verlässt den Spawnschutz","color":"gold"}\n')
 print(f"[spawnschutz] {radius} Blöcke um {x} {z}")

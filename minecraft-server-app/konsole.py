@@ -92,6 +92,12 @@ def pregen():
     marker = f"/data/.pregen-{os.environ.get('LEVEL', 'world')}"
     while not run_command("list")[0]:
         time.sleep(15)
+    # New world: level.dat (spawn point) only exists now, so write the spawn protection pack and load it
+    welt = f"/data/{os.environ.get('LEVEL', 'world')}"
+    if not os.path.exists(f"{welt}/datapacks/spawnschutz"):
+        subprocess.run(["python3", "/spawnschutz.py", welt, os.environ.get("SPAWNSCHUTZ") or "0"])
+        if os.path.exists(f"{welt}/datapacks/spawnschutz"):
+            run_command("reload")
     if os.path.exists(marker):
         run_command("chunky continue")
     elif radius > 0:

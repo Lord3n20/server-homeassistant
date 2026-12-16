@@ -19,7 +19,7 @@ if [ -f "$OPTIONS" ]; then
   export WHITELIST="$(o '(.whitelist // []) | join(",")')"
   export OPS="$(o '(.ops // []) | join(",")')"
   export PREGEN_RADIUS="$(o '.pregen_radius // 0')"
-  SPAWNSCHUTZ="$(o '.spawnschutz // 0')"
+  export SPAWNSCHUTZ="$(o '.spawnschutz // 0')"
 fi
 # The options are the truth: names removed there also leave whitelist.json/ops.json
 export ENABLE_WHITELIST=TRUE
@@ -27,7 +27,7 @@ export EXISTING_WHITELIST_FILE=SYNCHRONIZE
 export EXISTING_OPS_FILE=SYNCHRONIZE
 # Server-side mods, newest build for VERSION. "?" = optional: without a build for VERSION the server starts without it.
 # Simple Voice Chat only publishes betas. Voxy Server Side only exists up to 26.3, like the Voxy client mod.
-export MODRINTH_PROJECTS="fabric-api,tectonic,nullscape,towns-and-towers,moogs-voyager-structures,terralith,incendium:alpha,dungeons-and-taverns,structory,glitchcore:beta,serene-seasons:beta,serene-seasons-polymer,immersive-seasons,nature_reborn:beta,improved-weather,realistic-wildlife,global-events,villager-names-serilum,lithium?,ferrite-core?,voxy-server-side?,simple-voice-chat:beta,chunky?,appleskin?,universal-graves?"
+export MODRINTH_PROJECTS="fabric-api,tectonic,nullscape,towns-and-towers,moogs-voyager-structures,terralith,incendium:alpha,dungeons-and-taverns,structory,glitchcore:beta,serene-seasons:beta,serene-seasons-polymer,immersive-seasons,nature_reborn:beta,improved-weather,realistic-wildlife,global-events,villager-names-serilum,village-spawn-point,lithium?,ferrite-core?,voxy-server-side?,simple-voice-chat:beta,chunky?,appleskin?,universal-graves?"
 export MODRINTH_DOWNLOAD_DEPENDENCIES=required
 export REMOVE_OLD_MODS=TRUE
 # Global Events: event every 30000 ticks (25 min); not a multiple of the day (24000), so events hit varying times of day
