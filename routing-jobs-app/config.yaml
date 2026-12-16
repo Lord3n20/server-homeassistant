@@ -1,6 +1,6 @@
 name: "SchnellWeg routing-jobs"
 description: "Datenjobs für SchnellWeg: Fahrpläne, OSM-Ausschnitt der Region, Valhalla-Tiles, Fußwege, Suchliste ganz DE, Karte und Hochschulgebäude (beendet sich selbst)"
-version: "0.1.16"
+version: "0.1.17"
 slug: "routing_jobs"
 url: "https://github.com/Lord3n20/SchnellWeg"
 # Fertiges Image aus dem CI von SchnellWeg (D-03). Digest je Version steht in README.md.
@@ -35,7 +35,7 @@ environment:
   TZ: "Europe/Berlin"
   GOMEMLIMIT: "100MiB"
 options:
-  job: "gtfs,osm,valhalla,footpaths,geocode,map,rwth"
+  job: "gtfs,osm,valhalla,footpaths,geocode,rwth"
   map_box: "5.8,47.2,15.1,55.1"
   map_zoom: 15
   map_uebersicht_zoom: 9
