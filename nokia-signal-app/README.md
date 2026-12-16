@@ -85,7 +85,7 @@ Zeilenumbruch, danach der Inhalt. Weicht die Uhr des Handys mehr als 10 min ab, 
 | `ping` | – | `status<TAB>nummer` |
 | `wait<TAB>version<TAB>sekunden` | – | aktuelle Version, sobald sie sich ändert (höchstens 25 s warten) |
 | `chats` | – | je Chat: `id, name, ungelesen, zeit, vorschau` |
-| `msgs<TAB>chat<TAB>nach_id<TAB>vor_id` | – | je Nachricht: `id, von_mir, absender, zeit, text, bild_ids` (höchstens 30) |
+| `msgs<TAB>chat<TAB>nach_id<TAB>0` | – | die neuesten 20 Nachrichten des Chats, davon nur die mit id > nach_id: `id, von_mir, absender, zeit, text, bild_ids` (Älteres geht nie aufs Handy) |
 | `send<TAB>chat` | Text (UTF-8) | neue Nachrichten-ID |
 | `img<TAB>chat` | Bilddatei | neue Nachrichten-ID |
 | `att<TAB>bild_id<TAB>breite<TAB>höhe` | – | JPEG, passend verkleinert |

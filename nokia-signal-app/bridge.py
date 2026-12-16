@@ -45,7 +45,7 @@ DEVICE_NAME = "Nokia"
 
 MAX_BODY = 8 * 1024 * 1024
 MAX_SKEW = 600  # seconds a request timestamp may be off
-PAGE = 30  # messages per page
+PAGE = 20  # the phone only ever gets the newest PAGE messages of a chat
 IMAGE_TYPES = ("image/jpeg", "image/png", "image/gif", "image/webp", "image/bmp")
 
 # The phone font has no colour emoji; the common ones become text smileys.
@@ -703,15 +703,14 @@ def cmd_chats():
     return "\n".join(lines)
 
 
-def cmd_msgs(conv, after, before):
-    after, before = int(after or 0), int(before or 0)
-    if after:
-        rows = store.q("SELECT id, ts, author, out, body FROM msgs WHERE conv=? AND id>? "
-                       "ORDER BY id LIMIT ?", (conv, after, PAGE))
-    else:
-        rows = store.q("SELECT id, ts, author, out, body FROM msgs WHERE conv=? AND id<? "
-                       "ORDER BY id DESC LIMIT ?", (conv, before or 1 << 62, PAGE))
-        rows.reverse()
+def cmd_msgs(conv, after, before=0):
+    """The newest PAGE messages of the chat, only those after `after`.
+    Older ones never go to the phone (its heap and record store are tiny);
+    `before` is ignored and stays only for older app versions."""
+    after = int(after or 0)
+    rows = store.q("SELECT id, ts, author, out, body FROM msgs WHERE conv=? "
+                   "ORDER BY id DESC LIMIT ?", (conv, PAGE))
+    rows = [r for r in reversed(rows) if r[0] > after]
     group = conv.startswith("g:")
     lines = []
     for mid, ts, author, out, body in rows:
