@@ -19,6 +19,7 @@ if [ -f "$OPTIONS" ]; then
   export WHITELIST="$(o '(.whitelist // []) | join(",")')"
   export OPS="$(o '(.ops // []) | join(",")')"
   export PREGEN_RADIUS="$(o '.pregen_radius // 0')"
+  SPAWNSCHUTZ="$(o '.spawnschutz // 0')"
 fi
 # The options are the truth: names removed there also leave whitelist.json/ops.json
 export ENABLE_WHITELIST=TRUE
@@ -31,12 +32,15 @@ export MODRINTH_DOWNLOAD_DEPENDENCIES=required
 export REMOVE_OLD_MODS=TRUE
 # Global Events: event every 30000 ticks (25 min); not a multiple of the day (24000), so events hit varying times of day
 export JVM_DD_OPTS="globalevents.takt:30000"
+# Spawn protection: no building for non-ops (vanilla), no hostile mobs (data pack, see spawnschutz.py)
+export SPAWN_PROTECTION="${SPAWNSCHUTZ:-0}"
 # Console panel for the HA sidebar (Ingress, port 8099), player sensor and pre-generation, next to the server
 python3 /konsole.py &
 # Loop instead of exec: during a night pause for the local AI (konsole.py writes /tmp/pause and stops the server)
 # the container stays up and the server starts again once the file is gone. Any other end of the server ends the add-on.
 trap 'kill -TERM "$pid" 2>/dev/null; wait "$pid"; rm -f /tmp/pause; exit 0' TERM INT
 while true; do
+  python3 /spawnschutz.py "/data/${LEVEL:-world}" "${SPAWNSCHUTZ:-0}"
   /image/scripts/start "$@" &
   pid=$!
   wait "$pid"
