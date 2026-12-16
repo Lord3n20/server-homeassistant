@@ -26,7 +26,7 @@ kompiliert. Anfragen, Start und Ziel werden nie protokolliert; Koordinaten komme
 - `POST /v1/departures` – `{"stops":["0:233718",…],"n":3}` → nächste Abfahrten je Halt (Plan + Echtzeit)
 - `GET /v1/stops` – alle Halte als `[id, name, lat, lon]` für die App (ETag)
 - `POST /v1/search` – `{"q":"hauptstr 5"}` → Adressen, Straßen, Orte, Einrichtungen
-- `GET /v1/map` – Liste der Kartendateien (Übersicht + Bundesländer, Größe, Stand); `GET /v1/map/{id}` – Datei (PMTiles, Range, Last-Modified); © OpenStreetMap-Mitwirkende, Protomaps
+- `GET /v1/karte/{z}/{x}/{y}.png?s=1|2` – Rasterkachel; `GET /v1/karte/bild?w=&h=&bbox=…[&linie=][&punkte=][&f=jpg]` – Ausschnitt mit Route/Markern; `GET /v1/karte/regionen` / `POST /v1/karte/regionen/{id}` – Kartenbestand, Nachladen (D-59); © OpenStreetMap-Mitwirkende, Protomaps
 
 Echtzeit (gtfs.de, CC BY-SA 4.0) wird nur abgerufen, wenn Anfragen kommen, höchstens alle 30 s.
 
@@ -38,7 +38,7 @@ Echtzeit (gtfs.de, CC BY-SA 4.0) wird nur abgerufen, wenn Anfragen kommen, höch
 | `gtfs` | Feeds im Ordner `gtfs_dir`, durch Komma getrennt; `:fern` markiert einen Feed als Fernverkehr |
 | `footpaths` | Valhalla-Fußwege (CSV); Standard aus der Job-App (Glob, ab 0.1.7), leer oder nicht gefunden = Luftlinie |
 | `geocode` | Suchlisten aus der Job-App (ab 0.1.9; ab 0.1.11 mehrere, durch Komma getrennt: OSM + Hochschulgebäude), leer oder nicht gefunden = Suche aus |
-| `map` | Kartenordner der Job-App (`map/current`, ab 0.1.13; vorher eine Datei), leer oder nicht gefunden = keine Karte |
+| `map` | alter Kartenordner der Job-App (`map/current`): nur Übergang, bis routing-core eigene Regionen unter `/data/karten` hat (D-59) |
 | `rt` | GTFS-RT-Feed, leer = nur Fahrplan |
 | `walk` | längster Umstiegsweg in m |
 | `access` | Suchradius für Zugangshalte in m (Luftlinie); echte Wege bis zum Doppelten |
@@ -84,6 +84,7 @@ Echtzeit (gtfs.de, CC BY-SA 4.0) wird nur abgerufen, wenn Anfragen kommen, höch
 | 0.1.58 | `ghcr.io/lord3n20/schnellweg-routing-core:0.1.58` @sha256:a3278902f9cd205c6e2c10303b25607c55e3e1a05bdb241b38ffc9f970f1f004 — Abfahrten erst nach Nachlauf ausblenden (Bus noch unterwegs), D-55 |
 | 0.1.59 | `ghcr.io/lord3n20/schnellweg-routing-core:0.1.59` @sha256:c1c52dfb50f67e69c7dcbdb0ce59355354f3cfcc98fd939e62dc2c420ad84fe7 — Web-Oberfläche als HA-Panel (Ingress, nur Admins), Option `web_zuhause`, `/web/vor-der-tuer.json` für HA-Sensoren der Kartenansicht, D-56 |
 | 0.1.60 | `ghcr.io/lord3n20/schnellweg-routing-core:0.1.60` @sha256:dd027216c8751d133477aaeeedd21bd93be3258015fffaedd371dfdd8a848e9b — Favoriten je Gerät (Zertifikat) zwischen App und Web-Panel abgleichen (`/v1/favoriten`), Option `web_nutzer` für das Panel, D-57 |
+| 0.1.61 | `ghcr.io/lord3n20/schnellweg-routing-core:0.1.61` @sha256:0cb5f0e9e8fd41a9d1f572c0c1dcff10319b14ffeff204590c7bf0b2f9ce0593 — Kartenbilder vom Server (`/v1/karte/…` Kacheln, Bild mit Route, Regionen mit Nachladen nach `/data/karten`, Cache `/data/kartencache`), `/v1/map` entfällt, D-59 |
 | 0.1.55 | `ghcr.io/lord3n20/schnellweg-routing-core:0.1.55` @sha256:e5cbf3de5522fe9557247b82c81c8c65726b05e5f9171bb4171f95767e1064d4 — Fahrt-Erkennung rechnet die Streckenlänge nur einmal, D-48 |
 | 0.1.45 | `ghcr.io/lord3n20/schnellweg-routing-core:0.1.45` @sha256:0920ad46579cf9c3fdf861b1c8c2602bc7f0fcb81a729652b1d45a522a898066 — Selbstupdate der App: `/v1/app`, `/v1/app/apk` (Option `app`, Ablage im Add-on-Ordner) |
 | 0.1.38 | `ghcr.io/lord3n20/schnellweg-routing-core:0.1.38` @sha256:1cf4345bb9b6d8ccea930291af3d7c4803656fd515c9e9ec8752377b025c2891 — Manövertyp und Stau-Verlauf für die Fahransicht (D-40) |
