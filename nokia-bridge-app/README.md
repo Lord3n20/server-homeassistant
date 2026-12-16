@@ -36,7 +36,7 @@ Alle Antworten sind UTF-8-Text, erste Zeile `OK` oder `ERR<TAB>Meldung`.
 | `/g?k=&i=` | 24-h-Verlauf als 48 Werte in Zehnteln, kommagetrennt |
 | `/a?k=&i=&c=&v=` | Aktion: `toggle`, `select` (v=Option), `bright` (v=0–100), `power`/`prev`/`play`/`next`, `press` |
 
-Arten: `H` Überschrift, `R` nur lesen, `G` lesen mit Verlauf, `T` Schalter, `S` Auswahl,
+Arten: `H` Überschrift, `R` nur lesen, `G` lesen mit Verlauf, `T` Schalter, `S` Auswahl (select oder input_select),
 `L` dimmbares Licht, `B` Knopf (Radio), `M` Medienplayer, `W` Wetter.
 
 ## Einträge ändern
