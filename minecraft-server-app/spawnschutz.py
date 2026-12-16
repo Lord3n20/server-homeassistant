@@ -1,6 +1,6 @@
 """Spawn protection: writes the data pack "spawnschutz" into the world.
 Reads the world spawn from level.dat and removes hostile mobs in a square of
-RADIUS blocks around it every second (moved into the void: no drops at spawn).
+RADIUS blocks around it every second (killed in the void: no drops at spawn).
 Usage: spawnschutz.py WORLD_DIR RADIUS"""
 import gzip, json, os, shutil, struct, sys
 
@@ -35,6 +35,8 @@ schreiben("data/spawnschutz/tags/entity_type/feinde.json", json.dumps(
 schreiben("data/minecraft/tags/function/load.json", json.dumps({"values": ["spawnschutz:pruefen"]}))
 schreiben("data/spawnschutz/function/pruefen.mcfunction",
     f"execute in minecraft:overworld as @e[type=#spawnschutz:feinde,x={x - radius},y=-64,z={z - radius},"
-    f"dx={2 * radius},dy=400,dz={2 * radius}] at @s run tp @s ~ -200 ~\n"
+    f"dx={2 * radius},dy=400,dz={2 * radius}] at @s run function spawnschutz:weg\n"
     "schedule function spawnschutz:pruefen 1s replace\n")
+# into the void first, then kill: drops and XP fall out of the world
+schreiben("data/spawnschutz/function/weg.mcfunction", "tp @s ~ -200 ~\nkill @s\n")
 print(f"[spawnschutz] {radius} Blöcke um {x} {z}")
