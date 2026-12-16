@@ -6,6 +6,11 @@ Server-side mods (downloaded from Modrinth on every start, newest build for `ver
 - Lithium, FerriteCore: performance and RAM, gameplay stays vanilla
 - Voxy Server Side: sends far terrain to players with the Voxy client mod
 - Tectonic (overworld terrain), Nullscape (End terrain), Towns and Towers, Moog's Voyager Structures: world generation, server-only (libraries come as dependencies)
+- Terralith (biomes), Incendium (Nether), Dungeons and Taverns, Structory: more world generation
+- Serene Seasons (+ Polymer patch, server-only) and Immersive Seasons: seasons, snow cover in winter
+- Nature Reborn: vegetation spreads/dies, animals breed by biome; Improved Weather: more weather
+- Realistic Wildlife: pack hunting, herds flee; Global Events: meteor, blood moon, caravan, golden hour every 20 min
+- Villager Names: villagers get names
 - Chunky: pre-generates the world (`pregen_radius` blocks around 0 0, started once per world)
 - Simple Voice Chat, AppleSkin, Universal Graves: optional for players / items stay in a grave on death
 
