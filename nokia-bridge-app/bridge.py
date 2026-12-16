@@ -264,7 +264,7 @@ def do_action(i, cmd, value):
         options = ha("GET", "/states/" + eid)["attributes"].get("options", [])
         if value not in options:
             raise ValueError("unbekannte Option")
-        call("select", "select_option", {"entity_id": eid, "option": value})
+        call(domain, "select_option", {"entity_id": eid, "option": value})
     elif kind == "L" and cmd == "toggle":
         call("light", "toggle", {"entity_id": eid})
     elif kind == "L" and cmd == "bright":
