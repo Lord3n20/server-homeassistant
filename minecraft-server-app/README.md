@@ -5,9 +5,11 @@ Server-side mods (downloaded from Modrinth on every start, newest build for `ver
 - Fabric API
 - Lithium, FerriteCore: performance and RAM, gameplay stays vanilla
 - Voxy Server Side: sends far terrain to players with the Voxy client mod
+- Tectonic (overworld terrain), Nullscape (End terrain), Towns and Towers, Moog's Voyager Structures: world generation, server-only (libraries come as dependencies)
 - Chunky: pre-generates the world (`pregen_radius` blocks around 0 0, started once per world)
 - Simple Voice Chat, AppleSkin, Universal Graves: optional for players / items stay in a grave on death
 
+World-generation mods only affect newly generated chunks: change `welt` for a fresh world.
 Players need for Voxy: Fabric, Sodium, Voxy and Voxy Server Side (same Minecraft version as the server).
 Everything else is optional on the client; vanilla clients can join too.
 
