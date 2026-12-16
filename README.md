@@ -15,6 +15,7 @@ This is a repo of simple Home Assistant Apps for serving stuff.\
 | `download-mirror-app` | Datei-Mirror für downloads.enzoth.ink (Verzeichnis-Listing, nur lesen) |
 | `nokia-bridge-app` | Home Assistant dashboard for an old Nokia phone |
 | `nokia-signal-app` | Signal for an old Nokia phone |
+| `nokia-schnellweg-app` | SchnellWeg connections, departures and map for an old Nokia phone |
 | `routing-core-app` | public-transport router of [SchnellWeg](https://github.com/Lord3n20/SchnellWeg) (prebuilt image) |
 | `routing-jobs-app` | data jobs of SchnellWeg (prebuilt image) |
 | `searxng-app` | private metasearch engine for the budget report |
