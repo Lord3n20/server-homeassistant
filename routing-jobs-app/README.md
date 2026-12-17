@@ -49,6 +49,7 @@ actions:
 | 0.1.15 | `ghcr.io/lord3n20/schnellweg-routing-jobs:0.1.15` @sha256:ea97bafcd76d1406ea2f2cfab2fad4a94e7cd863780d60b7820d84e1c5b49542 — Valhalla-Tiles mit Höhendaten, Liste der Pflaster-Wege (`pflaster.ids`), D-44 |
 | 0.1.16 | `ghcr.io/lord3n20/schnellweg-routing-jobs:0.1.16` @sha256:bd87cf618c735f4d1f7492a9913bb94b57679d59b71cc49a5ca78b706f78cbc0 — Belagklassen je Weg (`belag.ids`), D-44 |
 | 0.1.17 | `ghcr.io/lord3n20/schnellweg-routing-jobs:0.1.17` @sha256:ea4532d8e4da4cb234d928035df7954e6def4450e225f07982df90ab84c79a91 — Job `map` tut nichts mehr (Karte lädt routing-core selbst), pmtiles aus dem Image, D-59 |
+| 0.1.18 | `ghcr.io/lord3n20/schnellweg-routing-jobs:0.1.18` @sha256:ce2e1ecfc5ffc2d7ee6fe058667bdecc66f4c7ce57baba2383c8aae6e0927903 — Valhalla-Region = ganzes Fahrplangebiet (`gtfs_box` + Westteil), `osm_sources` ganz NRW + Niedersachsen, Hessen, NL-Ost (D-63) |
 | 0.1.9 | `ghcr.io/lord3n20/schnellweg-routing-jobs:0.1.9` @sha256:a33ee73c8b211795113af2e52b488ee24b82d884a4400c09b3639cc429a09dc1 — Karte für Deutschland: Übersicht + Bundesländer (D-20), Optionen `map_uebersicht_zoom`, `map_tage` |
 | 0.1.8 | `ghcr.io/lord3n20/schnellweg-routing-jobs:0.1.8` @sha256:8698aaadfe2774a7197f0b3b805b5d9885165fa128352f659f38ca34c4c16563 — Job `rwth` (Hochschulgebäude-Liste, D-18), neuer Image-Name `schnellweg-*` |
 | 0.1.7 | `ghcr.io/lord3n20/rwaysth-routing-jobs:0.1.7` @sha256:60d4661918158d49e4625c004efec104772c58af3f71730d1c5c4dfd2c5d71b6 — Jobs `geocode` und `map` |
