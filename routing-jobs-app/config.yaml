@@ -1,6 +1,6 @@
 name: "SchnellWeg routing-jobs"
 description: "Datenjobs für SchnellWeg: Fahrpläne, OSM-Ausschnitt der Region, Valhalla-Tiles, Fußwege, Suchliste ganz DE, Karte und Hochschulgebäude (beendet sich selbst)"
-version: "0.1.18"
+version: "0.1.19"
 slug: "routing_jobs"
 url: "https://github.com/Lord3n20/SchnellWeg"
 # Fertiges Image aus dem CI von SchnellWeg (D-03). Digest je Version steht in README.md.
@@ -71,6 +71,6 @@ schema:
     - match(^[a-z0-9\-]+(/[a-z0-9\-]+)*$)
   geocode_sources:
     - match(^[a-z0-9\-]+(/[a-z0-9\-]+)*$)
-  max_mem_mb: int(1024,2048)
+  max_mem_mb: int(1024,4096)
   concurrency: int(1,4)
   force: bool
