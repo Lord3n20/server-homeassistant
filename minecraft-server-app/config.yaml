@@ -3,7 +3,7 @@ description: Vanilla Minecraft Java server (Fabric) with Voxy LOD support and sm
 slug: minecraft_server
 # Player count as sensor.minecraft_spieler (Core API)
 homeassistant_api: true
-version: "4.6.0"
+version: "4.7.0"
 arch:
   - amd64
 startup: services
@@ -39,7 +39,7 @@ options:
   view_distance: 10
   simulation_distance: 8
   pregen_radius: 2000
-  spawnschutz: 100
+  spawnschutz: 50
   enforce_whitelist: true
   enable_status: false
   prevent_proxy_connections: true
