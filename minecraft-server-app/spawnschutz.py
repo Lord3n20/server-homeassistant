@@ -6,11 +6,15 @@ import gzip, json, os, re, shutil, struct, sys
 
 welt, radius = sys.argv[1], int(sys.argv[2])
 
-# Flan: what visitors may do in the spawn claim. Players cannot claim themselves (0 claim blocks),
-# so these global permissions only matter in the admin claim at spawn.
-ERLAUBT = ["door", "trapdoor", "fence_gate", "bed", "open_container", "interact_sign", "button_lever",
-           "pressure_plate", "trading", "cushion", "enderchest", "enchantment", "anvil", "noteblock",
-           "jukebox", "animal_interact", "boat", "minecart", "xp", "pickup", "drop", "portal"]
+# Flan: in the spawn claim everyone may do everything a player does (build, break, signs, chests ...).
+# Players cannot claim themselves (0 claim blocks), so these global permissions only matter in the admin
+# claim at spawn. Still off: managing the claim, PvP and world damage (explosions, fire, wither: Flan's global flags).
+ERLAUBT = ["animal_interact", "anvil", "archeology", "armorstand", "beacon", "bed", "boat", "break",
+           "break_non_living", "bucket", "button_lever", "chorus_fruit", "cushion", "door", "drop", "enchantment",
+           "endcrystal_place", "ender_pearl", "enderchest", "fence_gate", "hurt_animal", "hurt_named",
+           "interact_block", "interact_sign", "itemframe_rotate", "jukebox", "lectern_take", "minecart",
+           "noteblock", "open_container", "pickup", "place", "portal", "pressure_plate", "projectiles", "raid",
+           "redstone", "sulfur_cube", "target_block", "trading", "trample", "trapdoor", "wind_charge", "xp"]
 flan = "/data/config/flan/flan_config.json"
 if os.path.exists(flan):  # Flan writes its defaults on the first start; only add to them
     c = json.load(open(flan))
@@ -56,10 +60,6 @@ schreiben("data/spawnschutz/function/pruefen.mcfunction",
     f"execute in minecraft:overworld as @a[tag=spawnschutz] unless entity @s[{box}] run function spawnschutz:raus\n"
     "schedule function spawnschutz:pruefen 1s replace\n")
 # into the void first, then kill: drops and XP fall out of the world
-# Flan: placing signs counts as "interact_sign" instead of "place"
-schreiben("data/spawnschutz/flan/claim_interactions_override/schilder.json", json.dumps({"type": "flan:item_use", "values": [
-    {"entry": "#minecraft:signs", "permission": "flan:interact_sign"},
-    {"entry": "#minecraft:hanging_signs", "permission": "flan:interact_sign"}]}))
 schreiben("data/spawnschutz/function/weg.mcfunction", "tp @s ~ -200 ~\nkill @s\n")
 schreiben("data/spawnschutz/function/rein.mcfunction", "tag @s add spawnschutz\n"
     'title @s actionbar {"text":"Spawnschutz: hier bist du sicher","color":"green"}\n')

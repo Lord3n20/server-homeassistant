@@ -11,7 +11,7 @@ Server-side mods (downloaded from Modrinth on every start, newest build for `ver
 - Nature Reborn: vegetation spreads/dies, animals breed by biome; Improved Weather: more weather
 - Realistic Wildlife: pack hunting, herds flee; Global Events: blood moon, caravan, golden hour every 25 min (meteor turned off by patch, ohne_meteor.py; operators can still start it with `/globalevents start meteor`)
 - Villager Names: villagers get names; Village Spawn Point: a new world spawns in the village nearest to 0 0
-- Spawn protection (`spawnschutz`, blocks): Flan admin claim, visitors may use doors, beds, chests and place/edit signs, operators build with `/flan bypass`; players cannot claim land; hostile mobs are removed, notice on entering/leaving (data pack written by spawnschutz.py)
+- Spawn protection (`spawnschutz`, blocks): Flan admin claim, everyone may build, break and use everything (signs, chests, doors ...), no PvP, explosions or fire damage; players cannot claim land; hostile mobs are removed, notice on entering/leaving (data pack written by spawnschutz.py)
 - Chunky: pre-generates the world (`pregen_radius` blocks around 0 0, started once per world)
 - Simple Voice Chat, AppleSkin, Universal Graves: optional for players / items stay in a grave on death
 

@@ -25,7 +25,7 @@ configuration:
     description: Radius in blocks around 0 0, generated once per world with Chunky (0 = off); Voxy players see this terrain from the start
   spawnschutz:
     name: Spawn protection
-    description: "Blocks around the world spawn: doors, beds, chests and signs for everyone, building only for operators with /flan bypass, no hostile mobs (0 = off)"
+    description: "Blocks around the world spawn: everyone may build, break and use everything, no PvP, explosions or fire damage, no hostile mobs (0 = off)"
   max_memory:
     name: Max RAM
     description: Maximum Java heap, e.g. 4G or 3072M
