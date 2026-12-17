@@ -20,9 +20,15 @@ configuration:
   ops:
     name: Operators
     description: Player names with admin rights in game
+  seed:
+    name: Seed
+    description: Seed for a new world (empty = random); only used when the world does not exist yet
+  weltgrenze:
+    name: World border
+    description: Edge length of the world border in blocks around the world spawn, set once per world (0 = off)
   pregen_radius:
     name: Pre-generation
-    description: Radius in blocks around 0 0, generated once per world with Chunky (0 = off); Voxy players see this terrain from the start
+    description: Radius in blocks around the world spawn, generated once per world with Chunky (0 = off); Voxy players see this terrain from the start
   spawnschutz:
     name: Spawn protection
     description: "Blocks around the world spawn: everyone may use blocks and trade, but not build, break, hurt mobs or villagers or start raids, no PvP, explosions or fire damage, no hostile mobs (0 = off)"

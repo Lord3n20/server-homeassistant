@@ -10,10 +10,12 @@ sensor.minecraft_spieler. Once per world it starts Chunky pre-generation
 Between 2 and 8 o'clock the local AI (app colibri) may ask for a pause (POST /pause from the app network):
 players get a countdown, the server stops, and starts again when the AI is done (8 o'clock at the latest).
 """
+import gzip
 import ipaddress
 import json
 import os
 import re
+import struct
 import subprocess
 import threading
 import time
@@ -107,6 +109,25 @@ def spawn_claim(welt):
         open(marker, "w").close()
 
 
+def weltgrenze(welt):
+    """Once per world and size: world border (option weltgrenze = edge length) centred on the spawn from level.dat."""
+    seite = int(os.environ.get("WELTGRENZE") or 0)
+    marker = f"{welt}/.weltgrenze-{seite}"
+    if seite <= 0 or os.path.exists(marker):
+        return
+    try:
+        b = gzip.decompress(open(f"{welt}/level.dat", "rb").read())
+        i = b.find(b"\x0b\x00\x03pos")
+        x, _, z = struct.unpack(">iii", b[i + 10:i + 22])
+    except (OSError, struct.error):
+        return
+    ok1, out1 = run_command(f"worldborder center {x} {z}")
+    ok2, out2 = run_command(f"worldborder set {seite}")
+    print(f"[weltgrenze] {out1.strip()} / {out2.strip()}", flush=True)
+    if ok1 and ok2:
+        open(marker, "w").close()
+
+
 def pregen():
     """Waits for the server, then continues an interrupted Chunky run or starts the first one for this world."""
     radius = int(os.environ.get("PREGEN_RADIUS") or 0)
@@ -120,10 +141,11 @@ def pregen():
     run_command("reload")
     run_command("flan reload")
     spawn_claim(welt)
+    weltgrenze(welt)
     if os.path.exists(marker):
         run_command("chunky continue")
     elif radius > 0:
-        for cmd in ("chunky world minecraft:overworld", "chunky shape square", "chunky center 0 0",
+        for cmd in ("chunky world minecraft:overworld", "chunky shape square", "chunky spawn",
                     f"chunky radius {radius}", "chunky start"):
             run_command(cmd)
         open(marker, "w").close()
