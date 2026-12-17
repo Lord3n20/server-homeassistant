@@ -3,7 +3,7 @@ description: Vanilla Minecraft Java server (Fabric) with Voxy LOD support and sm
 slug: minecraft_server
 # Player count as sensor.minecraft_spieler (Core API)
 homeassistant_api: true
-version: "4.8.1"
+version: "4.9.0"
 arch:
   - amd64
 startup: services
@@ -25,6 +25,8 @@ environment:
 options:
   version: "26.3"
   welt: "world"
+  seed: ""
+  weltgrenze: 0
   motd: "Stierzunge"
   max_players: 10
   schwierigkeit: "normal"
@@ -47,6 +49,8 @@ options:
 schema:
   version: match(^(LATEST|[0-9]+(\.[0-9]+){1,2})$)
   welt: match(^[A-Za-z0-9_-]+$)
+  seed: match(^-?[0-9]*$)?
+  weltgrenze: int(0,60000)?
   motd: str
   max_players: int(1,100)
   schwierigkeit: list(peaceful|easy|normal|hard)

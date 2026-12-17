@@ -20,9 +20,15 @@ configuration:
   ops:
     name: Operatoren
     description: Spielernamen mit Admin-Rechten im Spiel
+  seed:
+    name: Seed
+    description: Seed für eine neue Welt (leer = zufällig); wirkt nur, wenn die Welt noch nicht existiert
+  weltgrenze:
+    name: Weltgrenze
+    description: Seitenlänge der Worldborder in Blöcken um den Weltspawn, einmal je Welt gesetzt (0 = aus)
   pregen_radius:
     name: Vorgenerierung
-    description: Radius in Blöcken um 0 0, einmal je Welt mit Chunky erzeugt (0 = aus); dieses Gelände sehen Voxy-Spieler von Anfang an
+    description: Radius in Blöcken um den Weltspawn, einmal je Welt mit Chunky erzeugt (0 = aus); dieses Gelände sehen Voxy-Spieler von Anfang an
   spawnschutz:
     name: Spawnschutz
     description: "Blöcke um den Weltspawn: alle dürfen Blöcke benutzen und handeln, nicht bauen, abbauen, Tieren/Dorfbewohnern schaden oder Überfälle auslösen, kein PvP, keine Explosionen oder Feuerschäden, keine feindlichen Mobs (0 = aus)"

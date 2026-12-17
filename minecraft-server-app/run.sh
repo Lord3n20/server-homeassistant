@@ -20,6 +20,9 @@ if [ -f "$OPTIONS" ]; then
   export OPS="$(o '(.ops // []) | join(",")')"
   export PREGEN_RADIUS="$(o '.pregen_radius // 0')"
   export SPAWNSCHUTZ="$(o '.spawnschutz // 0')"
+  # Seed and world border only take effect for a new world (welt)
+  export SEED="$(o '.seed // ""')"
+  export WELTGRENZE="$(o '.weltgrenze // 0')"
 fi
 # The options are the truth: names removed there also leave whitelist.json/ops.json
 export ENABLE_WHITELIST=TRUE
@@ -37,6 +40,11 @@ export JVM_DD_OPTS="globalevents.takt:30000"
 # Spawn protection: Flan admin claim (doors, beds, chests, signs allowed; no building) and
 # data pack against hostile mobs, see spawnschutz.py. Vanilla spawn protection would block doors and chests too.
 export SPAWN_PROTECTION=0
+# World generation: new worlds start in mid summer (Serene Seasons) and get smaller biomes
+# (Tectonic temperature/vegetation scale 0.4 instead of 0.25). Changes terrain of chunks generated from now on.
+C=/data/config
+[ -f $C/sereneseasons/seasons.toml ] && sed -i 's/^\(\s*starting_sub_season = \).*/\15/' $C/sereneseasons/seasons.toml
+[ -f $C/tectonic.json ] && sed -i -E 's/("(temperature|vegetation)_scale": )[0-9.]+/\10.4/' $C/tectonic.json
 # Console panel for the HA sidebar (Ingress, port 8099), player sensor and pre-generation, next to the server
 python3 /konsole.py &
 # Loop instead of exec: during a night pause for the local AI (konsole.py writes /tmp/pause and stops the server)
