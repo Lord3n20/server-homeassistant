@@ -43,7 +43,7 @@ python3 /konsole.py &
 # the container stays up and the server starts again once the file is gone. Any other end of the server ends the add-on.
 trap 'kill -TERM "$pid" 2>/dev/null; wait "$pid"; rm -f /tmp/pause; exit 0' TERM INT
 while true; do
-  python3 /spawnschutz.py "/data/${LEVEL:-world}" "${SPAWNSCHUTZ:-0}"
+  python3 /spawnschutz.py "/data/${LEVEL:-world}" "${SPAWNSCHUTZ:-0}" vorstart
   /image/scripts/start "$@" &
   pid=$!
   wait "$pid"

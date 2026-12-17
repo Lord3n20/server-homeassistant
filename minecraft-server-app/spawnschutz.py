@@ -1,8 +1,8 @@
 """Spawn protection: Flan settings and the data pack "spawnschutz" in the world.
 Reads the world spawn from level.dat and removes hostile mobs in a square of
 RADIUS blocks around it every second (killed in the void: no drops at spawn).
-Usage: spawnschutz.py WORLD_DIR RADIUS"""
-import gzip, json, os, shutil, struct, sys
+Usage: spawnschutz.py WORLD_DIR RADIUS [vorstart]"""
+import gzip, json, os, re, shutil, struct, sys
 
 welt, radius = sys.argv[1], int(sys.argv[2])
 
@@ -67,3 +67,29 @@ schreiben("data/spawnschutz/function/raus.mcfunction", "tag @s remove spawnschut
     'title @s actionbar {"text":"Du verlässt den Spawnschutz","color":"gold"}\n')
 open(os.path.join(ziel, "claim.txt"), "w").write(f"{x - radius} {z - radius} {x + radius} {z + radius}")
 print(f"[spawnschutz] {radius} Blöcke um {x} {z}")
+
+# Size or spawn changed: resize the existing admin claim instead of a second one (Flan refuses overlaps).
+# Only before the server starts (argument "vorstart"): a running Flan would overwrite the file.
+if len(sys.argv) > 3 and sys.argv[3] == "vorstart":
+    x1, z1, x2, z2 = x - radius, z - radius, x + radius, z + radius
+    neu = f".flan-claim-{x1}-{z1}-{x2}-{z2}"
+    alt = [m for m in os.listdir(welt) if m.startswith(".flan-claim-") and m != neu]
+    datei = os.path.join(welt, "dimensions/minecraft/overworld/data/claims/!AdminClaims.json")
+    if alt and os.path.exists(datei):
+        claims, geaendert = json.load(open(datei)), False
+        for m in alt:
+            # marker ".flan-claim-X1-Z1-X2-Z2", numbers may be negative: "55--535-255--335"
+            t = re.fullmatch(r"\.flan-claim-(-?\d+)-(-?\d+)-(-?\d+)-(-?\d+)", m)
+            if not t:
+                continue
+            a = [int(v) for v in t.groups()]
+            for c in claims:
+                if c.get("PosxXzZY", [])[:4] == [a[0], a[2], a[1], a[3]]:
+                    c["PosxXzZY"] = [x1, x2, z1, z2, -64]
+                    c["Home"] = [x, c.get("Home", [0, 64, 0])[1], z]
+                    print(f"[spawnschutz] Flan-Claim angepasst: {a} -> {[x1, z1, x2, z2]}")
+                    os.remove(os.path.join(welt, m))
+                    open(os.path.join(welt, neu), "w").close()
+                    geaendert = True
+        if geaendert:
+            json.dump(claims, open(datei, "w"), indent=2)

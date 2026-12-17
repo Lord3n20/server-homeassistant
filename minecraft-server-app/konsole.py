@@ -103,7 +103,7 @@ def spawn_claim(welt):
             break
     run_command("forceload remove all")
     print(f"[spawnschutz] Flan-Claim: {out.strip()}", flush=True)
-    if ok and out.strip() and "fail" not in out.lower():
+    if ok and out.strip() and not any(w in out.lower() for w in ("fail", "couldn")):
         open(marker, "w").close()
 
 
