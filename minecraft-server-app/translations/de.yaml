@@ -25,7 +25,7 @@ configuration:
     description: Radius in Blöcken um 0 0, einmal je Welt mit Chunky erzeugt (0 = aus); dieses Gelände sehen Voxy-Spieler von Anfang an
   spawnschutz:
     name: Spawnschutz
-    description: "Blöcke um den Weltspawn: alle dürfen bauen, abbauen und alles benutzen, kein PvP, keine Explosionen oder Feuerschäden, keine feindlichen Mobs (0 = aus)"
+    description: "Blöcke um den Weltspawn: alle dürfen Blöcke benutzen und handeln, nicht bauen, abbauen, Tieren/Dorfbewohnern schaden oder Überfälle auslösen, kein PvP, keine Explosionen oder Feuerschäden, keine feindlichen Mobs (0 = aus)"
   max_memory:
     name: Maximaler RAM
     description: Höchstens so viel Arbeitsspeicher für Java, z. B. 4G oder 3072M

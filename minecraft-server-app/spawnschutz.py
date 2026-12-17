@@ -6,21 +6,26 @@ import gzip, json, os, re, shutil, struct, sys
 
 welt, radius = sys.argv[1], int(sys.argv[2])
 
-# Flan: in the spawn claim everyone may do everything a player does (build, break, signs, chests ...).
-# Players cannot claim themselves (0 claim blocks), so these global permissions only matter in the admin
-# claim at spawn. Still off: managing the claim, PvP and world damage (explosions, fire, wither: Flan's global flags).
-ERLAUBT = ["animal_interact", "anvil", "archeology", "armorstand", "beacon", "bed", "boat", "break",
-           "break_non_living", "bucket", "button_lever", "chorus_fruit", "cushion", "door", "drop", "enchantment",
-           "endcrystal_place", "ender_pearl", "enderchest", "fence_gate", "hurt_animal", "hurt_named",
-           "interact_block", "interact_sign", "itemframe_rotate", "jukebox", "lectern_take", "minecart",
-           "noteblock", "open_container", "pickup", "place", "portal", "pressure_plate", "projectiles", "raid",
-           "redstone", "sulfur_cube", "target_block", "trading", "trample", "trapdoor", "wind_charge", "xp"]
+# Flan: in the spawn claim everyone may use blocks and trade, but not build, break, hurt mobs (villagers
+# count as hurt_animal/hurt_named) or start raids. Players cannot claim themselves (0 claim blocks),
+# so these global permissions only matter in the admin claim at spawn. Also off: managing the claim,
+# PvP and world damage (explosions, fire, wither: Flan's global flags).
+ERLAUBT = ["animal_interact", "anvil", "armorstand", "beacon", "bed", "boat", "button_lever", "chorus_fruit",
+           "cushion", "door", "drop", "enchantment", "ender_pearl", "enderchest", "fence_gate", "interact_block",
+           "interact_sign", "itemframe_rotate", "jukebox", "lectern_take", "minecart", "noteblock",
+           "open_container", "pickup", "portal", "pressure_plate", "projectiles", "redstone", "sulfur_cube",
+           "target_block", "trading", "trapdoor", "wind_charge", "xp"]
+# once allowed (4.8.0), now back to Flan's default (off)
+VERBOTEN = ["place", "break", "break_non_living", "bucket", "trample", "archeology", "raid", "hurt_animal",
+            "hurt_named", "endcrystal_place"]
 flan = "/data/config/flan/flan_config.json"
 if os.path.exists(flan):  # Flan writes its defaults on the first start; only add to them
     c = json.load(open(flan))
     alle = c.setdefault("globalDefaultPerms", {}).setdefault("*", {})
     for p in ERLAUBT:
         alle["flan:" + p] = "ALLTRUE"
+    for p in VERBOTEN:
+        alle.pop("flan:" + p, None)
     c["startingBlocks"] = 0
     c["maxClaimBlocks"] = 0
     json.dump(c, open(flan, "w"), indent=2)
