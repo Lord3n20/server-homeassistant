@@ -1,6 +1,6 @@
 name: "SchnellWeg routing-jobs"
 description: "Datenjobs für SchnellWeg: Fahrpläne, OSM-Ausschnitt der Region, Valhalla-Tiles, Fußwege, Suchliste ganz DE, Karte und Hochschulgebäude (beendet sich selbst)"
-version: "0.1.17"
+version: "0.1.18"
 slug: "routing_jobs"
 url: "https://github.com/Lord3n20/SchnellWeg"
 # Fertiges Image aus dem CI von SchnellWeg (D-03). Digest je Version steht in README.md.
@@ -43,10 +43,14 @@ options:
   gtfs_box: "5.85,50.3,9.5,52.55"
   osm_tage: 7
   osm_sources:
-    - "europe/germany/nordrhein-westfalen/koeln-regbez"
-    - "europe/germany/nordrhein-westfalen/duesseldorf-regbez"
+    - "europe/germany/nordrhein-westfalen"
+    - "europe/germany/niedersachsen"
+    - "europe/germany/hessen"
     - "europe/germany/rheinland-pfalz"
     - "europe/netherlands/limburg"
+    - "europe/netherlands/noord-brabant"
+    - "europe/netherlands/gelderland"
+    - "europe/netherlands/overijssel"
     - "europe/belgium"
   geocode_sources:
     - "europe/germany"
