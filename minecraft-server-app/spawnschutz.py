@@ -7,9 +7,9 @@ import gzip, json, os, re, shutil, struct, sys
 welt, radius = sys.argv[1], int(sys.argv[2])
 
 # Flan: in the spawn claim everyone may use blocks and trade, but not build, break, hurt mobs (villagers
-# count as hurt_animal/hurt_named) or start raids. Players cannot claim themselves (0 claim blocks),
-# so these global permissions only matter in the admin claim at spawn. Also off: managing the claim,
-# PvP and world damage (explosions, fire, wither: Flan's global flags).
+# count as hurt_animal/hurt_named) or start raids. These permissions go only into the admin claim at spawn
+# (written before the server starts, so a newly created spawn claim gets them on the next start).
+# Also off: managing the claim, PvP and world damage (explosions, fire, wither: Flan's global flags).
 ERLAUBT = ["animal_interact", "anvil", "armorstand", "beacon", "bed", "boat", "button_lever", "chorus_fruit",
            "cushion", "door", "drop", "enchantment", "ender_pearl", "enderchest", "fence_gate", "interact_block",
            "interact_sign", "itemframe_rotate", "jukebox", "lectern_take", "minecart", "noteblock",
@@ -18,16 +18,17 @@ ERLAUBT = ["animal_interact", "anvil", "armorstand", "beacon", "bed", "boat", "b
 # once allowed (4.8.0), now back to Flan's default (off)
 VERBOTEN = ["place", "break", "break_non_living", "bucket", "trample", "archeology", "raid", "hurt_animal",
             "hurt_named", "endcrystal_place"]
+CLAIM_BLOECKE = 5000  # area in blocks each player may claim (golden hoe)
 flan = "/data/config/flan/flan_config.json"
 if os.path.exists(flan):  # Flan writes its defaults on the first start; only add to them
     c = json.load(open(flan))
     alle = c.setdefault("globalDefaultPerms", {}).setdefault("*", {})
-    for p in ERLAUBT:
-        alle["flan:" + p] = "TRUE"  # default for new claims; ALLTRUE would not reach admin claims
-    for p in VERBOTEN:
+    # Claims of players keep Flan's strict defaults: strangers may not open chests or doors
+    for p in ERLAUBT + VERBOTEN:
         alle.pop("flan:" + p, None)
-    c["startingBlocks"] = 0
-    c["maxClaimBlocks"] = 0
+    c["startingBlocks"] = CLAIM_BLOECKE
+    c["maxClaimBlocks"] = CLAIM_BLOECKE  # cap: no more blocks for playing time
+    c["defaultClaimDepth"] = 255  # claims reach down to bedrock (Flan's default: only 10 blocks)
     json.dump(c, open(flan, "w"), indent=2)
 ziel = os.path.join(welt, "datapacks", "spawnschutz")
 shutil.rmtree(ziel, ignore_errors=True)
