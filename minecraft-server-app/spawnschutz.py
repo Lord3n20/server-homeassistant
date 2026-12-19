@@ -23,7 +23,7 @@ if os.path.exists(flan):  # Flan writes its defaults on the first start; only ad
     c = json.load(open(flan))
     alle = c.setdefault("globalDefaultPerms", {}).setdefault("*", {})
     for p in ERLAUBT:
-        alle["flan:" + p] = "ALLTRUE"
+        alle["flan:" + p] = "TRUE"  # default for new claims; ALLTRUE would not reach admin claims
     for p in VERBOTEN:
         alle.pop("flan:" + p, None)
     c["startingBlocks"] = 0
@@ -100,3 +100,18 @@ if len(sys.argv) > 3 and sys.argv[3] == "vorstart":
                     geaendert = True
         if geaendert:
             json.dump(claims, open(datei, "w"), indent=2)
+
+    # Flan ignores globalDefaultPerms in admin claims: write the permissions into the spawn claim itself
+    if os.path.exists(datei):
+        claims, geaendert = json.load(open(datei)), False
+        for c in claims:
+            if c.get("PosxXzZY", [])[:4] != [x1, x2, z1, z2]:
+                continue
+            alt_rechte = c.get("GlobalPerms", [])
+            rechte = [p for p in alt_rechte if p not in {"flan:" + v for v in VERBOTEN}]
+            rechte += ["flan:" + p for p in ERLAUBT if "flan:" + p not in rechte]
+            if rechte != alt_rechte:
+                c["GlobalPerms"], geaendert = rechte, True
+        if geaendert:
+            json.dump(claims, open(datei, "w"), indent=2)
+            print("[spawnschutz] Rechte im Spawn-Claim gesetzt")
