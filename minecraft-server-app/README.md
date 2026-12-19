@@ -14,6 +14,7 @@ Server-side mods (downloaded from Modrinth on every start, newest build for `ver
 - Spawn protection (`spawnschutz`, blocks): Flan admin claim, everyone may use blocks (doors, chests, signs ...) and trade, but not build, break, hurt mobs or villagers or start raids; no PvP, explosions or fire damage; players cannot claim land; hostile mobs are removed, notice on entering/leaving (data pack written by spawnschutz.py)
 - Chunky: pre-generates the world (`pregen_radius` blocks around 0 0, started once per world)
 - Simple Voice Chat, AppleSkin, Universal Graves: optional for players / items stay in a grave on death
+- FallingTree: cutting one log with an axe fells the whole tree (server-side only)
 
 World-generation mods only affect newly generated chunks: change `welt` for a fresh world.
 Players need for Voxy: Fabric, Sodium, Voxy and Voxy Server Side (same Minecraft version as the server).
