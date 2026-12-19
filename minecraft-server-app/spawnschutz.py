@@ -45,8 +45,8 @@ x, _, z = struct.unpack(">iii", b[i + 10:i + 22])
 FEINDE = ["zombie", "husk", "drowned", "zombie_villager", "skeleton", "stray", "bogged",
           "parched", "creeper", "spider", "cave_spider", "witch", "enderman", "slime",
           "phantom", "pillager", "vindicator", "evoker", "illusioner", "ravager", "vex",
-          "silverfish", "endermite", "breeze", "creaking", "zombie_horse", "skeleton_horse",
-          "zombie_nautilus", "camel_husk", "guardian", "elder_guardian"]
+          "silverfish", "endermite", "breeze", "creaking", "guardian", "elder_guardian"]
+# not in the list: skeleton_horse, zombie_horse, zombie_nautilus, camel_husk (players can ride them)
 
 def schreiben(pfad, text):
     pfad = os.path.join(ziel, pfad)
@@ -65,7 +65,9 @@ schreiben("data/spawnschutz/function/pruefen.mcfunction",
     f"execute in minecraft:overworld as @a[tag=spawnschutz] unless entity @s[{box}] run function spawnschutz:raus\n"
     "schedule function spawnschutz:pruefen 1s replace\n")
 # into the void first, then kill: drops and XP fall out of the world
-schreiben("data/spawnschutz/function/weg.mcfunction", "tp @s ~ -200 ~\nkill @s\n")
+# never with a player riding: the teleport would take the player along
+schreiben("data/spawnschutz/function/weg.mcfunction",
+    "execute on passengers if entity @s[type=player] run return 0\ntp @s ~ -200 ~\nkill @s\n")
 schreiben("data/spawnschutz/function/rein.mcfunction", "tag @s add spawnschutz\n"
     'title @s actionbar {"text":"Spawnschutz: hier bist du sicher","color":"green"}\n')
 schreiben("data/spawnschutz/function/raus.mcfunction", "tag @s remove spawnschutz\n"
