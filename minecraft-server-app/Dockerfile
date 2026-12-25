@@ -10,11 +10,11 @@ RUN javac -proc:none -cp /mixin.jar -d /src/res $(find /src/src -name '*.java') 
 # is compiled against the server jar and the pinned versions of loader, fabric-api and Flan.
 FROM eclipse-temurin:25-jdk AS claimtp
 WORKDIR /cp
-RUN curl -fsSL -o /server.jar https://piston-data.mojang.com/v1/objects/33680f5f2ac32864d6d7cf5e56a705fdb3e05f4c/server.jar \
- && curl -fsSL -o loader.jar https://maven.fabricmc.net/net/fabricmc/fabric-loader/0.20.1/fabric-loader-0.20.1.jar \
- && curl -fsSL -o flan.jar "https://cdn.modrinth.com/data/Si383TIH/versions/8PVcH9Li/flan-26.3-1.12.9-fabric.jar" \
- && curl -fsSL -o /fabric-api.jar "https://cdn.modrinth.com/data/P7dR8mSH/versions/uim1dISX/fabric-api-0.170.0%2B26.3.jar" \
- && printf '%s\n' "33680f5f2ac32864d6d7cf5e56a705fdb3e05f4c  /server.jar" | sha1sum -c - \
+ADD "https://piston-data.mojang.com/v1/objects/33680f5f2ac32864d6d7cf5e56a705fdb3e05f4c/server.jar" /server.jar
+ADD "https://maven.fabricmc.net/net/fabricmc/fabric-loader/0.20.1/fabric-loader-0.20.1.jar" loader.jar
+ADD "https://cdn.modrinth.com/data/Si383TIH/versions/8PVcH9Li/flan-26.3-1.12.9-fabric.jar" flan.jar
+ADD "https://cdn.modrinth.com/data/P7dR8mSH/versions/uim1dISX/fabric-api-0.170.0%2B26.3.jar" /fabric-api.jar
+RUN printf '%s\n' "33680f5f2ac32864d6d7cf5e56a705fdb3e05f4c  /server.jar" | sha1sum -c - \
  && echo "d0c5a082e07410aaff9de7ab196aa6b4236002870f9ba3ad5c1260fcce5110ad  loader.jar" | sha256sum -c - \
  && printf '%s\n' "e3c28d585fa518f645670e4b920272eb0af582737b816213a6b42f82c06d8f42ada82b747a7fb1d62f7fe2c7207f327b555ba3828a0691c3d957d508c7d0df36  flan.jar" "a6788f663f7ab3744611952a1515d61373beb09d8db2f2646003c0260773da8300f6081eb8b67d485a2a7472b42093b85fb8fade63c4cd0284e24c755c49e854  /fabric-api.jar" | sha512sum -c - \
  && jar xf /server.jar META-INF/versions META-INF/libraries && jar xf /fabric-api.jar META-INF/jars
