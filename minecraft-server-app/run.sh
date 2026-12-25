@@ -2,37 +2,45 @@
 # Take the add-on options (HA UI), then start the itzg server (Fabric + mods from Modrinth)
 OPTIONS=/data/options.json
 o() { jq -r "$1" "$OPTIONS"; }
-if [ -f "$OPTIONS" ]; then
-  export VERSION="$(o '.version // "26.3"')"
-  export LEVEL="$(o '.welt // "world"')"
-  export MOTD="$(o '.motd // "Stierzunge"')"
-  export MAX_PLAYERS="$(o '.max_players // 10')"
-  export DIFFICULTY="$(o '.schwierigkeit // "normal"')"
-  export INIT_MEMORY="$(o '.init_memory')"
-  export MAX_MEMORY="$(o '.max_memory')"
-  export VIEW_DISTANCE="$(o '.view_distance')"
-  export SIMULATION_DISTANCE="$(o '.simulation_distance')"
-  export ENFORCE_WHITELIST="$(o '.enforce_whitelist | if . == null then true else . end')"
-  export ENABLE_STATUS="$(o '.enable_status | if . == null then false else . end')"
-  export PREVENT_PROXY_CONNECTIONS="$(o '.prevent_proxy_connections | if . == null then true else . end')"
-  export RATE_LIMIT="$(o '.rate_limit | if . == null then 500 else . end')"
-  export WHITELIST="$(o '(.whitelist // []) | join(",")')"
-  export OPS="$(o '(.ops // []) | join(",")')"
-  export PREGEN_RADIUS="$(o '.pregen_radius // 0')"
-  export SPAWNSCHUTZ="$(o '.spawnschutz // 0')"
-  # Seed and world border only take effect for a new world (welt)
-  export SEED="$(o '.seed // ""')"
-  export WELTGRENZE="$(o '.weltgrenze // 0')"
-fi
+# Read again before every server start: a restart after a pause must not sync an outdated whitelist
+optionen() {
+  if [ -f "$OPTIONS" ]; then
+    export VERSION="$(o '.version // "26.3"')"
+    export LEVEL="$(o '.welt // "world"')"
+    export MOTD="$(o '.motd // "Stierzunge"')"
+    export MAX_PLAYERS="$(o '.max_players // 10')"
+    export DIFFICULTY="$(o '.schwierigkeit // "normal"')"
+    export INIT_MEMORY="$(o '.init_memory')"
+    export MAX_MEMORY="$(o '.max_memory')"
+    export VIEW_DISTANCE="$(o '.view_distance')"
+    export SIMULATION_DISTANCE="$(o '.simulation_distance')"
+    export ENFORCE_WHITELIST="$(o '.enforce_whitelist | if . == null then true else . end')"
+    export ENABLE_STATUS="$(o '.enable_status | if . == null then false else . end')"
+    export PREVENT_PROXY_CONNECTIONS="$(o '.prevent_proxy_connections | if . == null then true else . end')"
+    export RATE_LIMIT="$(o '.rate_limit | if . == null then 500 else . end')"
+    export WHITELIST="$(o '(.whitelist // []) | join(",")')"
+    export OPS="$(o '(.ops // []) | join(",")')"
+    export PREGEN_RADIUS="$(o '.pregen_radius // 0')"
+    export SPAWNSCHUTZ="$(o '.spawnschutz // 0')"
+    # Seed and world border only take effect for a new world (welt)
+    export SEED="$(o '.seed // ""')"
+    export WELTGRENZE="$(o '.weltgrenze // 0')"
+  fi
+}
+optionen
 # The options are the truth: names removed there also leave whitelist.json/ops.json
 export ENABLE_WHITELIST=TRUE
 export EXISTING_WHITELIST_FILE=SYNCHRONIZE
 export EXISTING_OPS_FILE=SYNCHRONIZE
 # Server-side mods, newest build for VERSION. "?" = optional: without a build for VERSION the server starts without it.
 # Simple Voice Chat only publishes betas. Voxy Server Side only exists up to 26.3, like the Voxy client mod.
-export MODRINTH_PROJECTS="fabric-api,tectonic,nullscape,towns-and-towers,moogs-voyager-structures,terralith,incendium:alpha,dungeons-and-taverns,structory,glitchcore:beta,serene-seasons:beta,serene-seasons-polymer,immersive-seasons,nature_reborn:beta,improved-weather,realistic-wildlife,villager-names-serilum,village-spawn-point,flan,lithium?,ferrite-core?,voxy-server-side?,simple-voice-chat:beta,chunky?,appleskin?,universal-graves?,fallingtree?"
+export MODRINTH_PROJECTS="fabric-api,tectonic,nullscape,towns-and-towers,moogs-voyager-structures,terralith,incendium:alpha,dungeons-and-taverns,structory,glitchcore:beta,serene-seasons:beta,serene-seasons-polymer,immersive-seasons,nature_reborn:beta,improved-weather,realistic-wildlife,villager-names-serilum,village-spawn-point,flan,lithium?,ferrite-core?,voxy-server-side?,simple-voice-chat:beta,chunky?,appleskin?,universal-graves?,fallingtree?,lmd?,viafabric:alpha,viaversion?,viabackwards?,grimac?,just-mob-heads?,leashall?,minecraft-sqlite-jdbc?,spark?,krypton?"
+# Less lag without changing gameplay: Aikar's garbage collector flags (krypton: network, spark: profiler)
+export USE_AIKAR_FLAGS=TRUE
 export MODRINTH_DOWNLOAD_DEPENDENCIES=required
 export REMOVE_OLD_MODS=TRUE
+# Faster minecarts: vanilla experiment, for new worlds from the start (regeln.py switches it on for old ones)
+export INITIAL_ENABLED_PACKS="vanilla,minecart_improvements"
 # Global Events comes from the image, patched without meteor (ohne_meteor.py, Dockerfile)
 export MODS=/extra-mods/global-events-ohne-meteor.jar
 # Global Events: event every 30000 ticks (25 min); not a multiple of the day (24000), so events hit varying times of day
@@ -51,7 +59,9 @@ python3 /konsole.py &
 # the container stays up and the server starts again once the file is gone. Any other end of the server ends the add-on.
 trap 'kill -TERM "$pid" 2>/dev/null; wait "$pid"; rm -f /tmp/pause; exit 0' TERM INT
 while true; do
+  optionen
   python3 /spawnschutz.py "/data/${LEVEL:-world}" "${SPAWNSCHUTZ:-0}" vorstart
+  python3 /regeln.py "/data/${LEVEL:-world}"
   /image/scripts/start "$@" &
   pid=$!
   wait "$pid"
