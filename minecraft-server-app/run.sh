@@ -36,7 +36,7 @@ export EXISTING_OPS_FILE=SYNCHRONIZE
 # a world that silently generates with the guessable vanilla salts.
 # Server-side mods, newest build for VERSION. "?" = optional: without a build for VERSION the server starts without it.
 # Simple Voice Chat only publishes betas. Voxy Server Side only exists up to 26.3, like the Voxy client mod.
-export MODRINTH_PROJECTS="fabric-api,tectonic,nullscape,towns-and-towers,moogs-voyager-structures,terralith,incendium:alpha,dungeons-and-taverns,structory,glitchcore:beta,serene-seasons:beta,serene-seasons-polymer,immersive-seasons,nature_reborn:beta,improved-weather,realistic-wildlife,villager-names-serilum,village-spawn-point,flan,lithium?,ferrite-core?,voxy-server-side?,simple-voice-chat:beta,chunky?,appleskin?,universal-graves?,fallingtree?,lmd?,viafabric:alpha,viaversion?,viabackwards?,grimac?,just-mob-heads?,leashall?,minecraft-sqlite-jdbc?,spark?,krypton?,bluemap?,seedguard"
+export MODRINTH_PROJECTS="fabric-api,tectonic,nullscape,towns-and-towers,moogs-voyager-structures,terralith,incendium:alpha,dungeons-and-taverns,structory,glitchcore:beta,serene-seasons:beta,serene-seasons-polymer,immersive-seasons,nature_reborn:beta,improved-weather,realistic-wildlife,villager-names-serilum,village-spawn-point,flan,lithium?,ferrite-core?,voxy-server-side?,simple-voice-chat:beta,chunky?,appleskin?,universal-graves?,fallingtree?,lmd?,viafabric:alpha,viaversion?,viabackwards?,grimac?,just-mob-heads?,leashall?,minecraft-sqlite-jdbc?,spark?,krypton?,bluemap?,anti-xray?,seedguard"
 # Less lag without changing gameplay: Aikar's garbage collector flags (krypton: network, spark: profiler)
 export USE_AIKAR_FLAGS=TRUE
 export MODRINTH_DOWNLOAD_DEPENDENCIES=required
@@ -55,6 +55,27 @@ export SPAWN_PROTECTION=0
 C=/data/config
 [ -f $C/sereneseasons/seasons.toml ] && sed -i 's/^\(\s*starting_sub_season = \).*/\15/' $C/sereneseasons/seasons.toml
 [ -f $C/tectonic.json ] && sed -i -E 's/("(temperature|vegetation)_scale": )[0-9.]+/\10.4/' $C/tectonic.json
+# Anti-Xray: ores out of sight are sent as stone (engine mode 1: cheapest, no fake ores), ancient debris as netherrack
+mkdir -p $C
+cat > $C/antixray.toml <<'EOF'
+enabled = false
+
+[overworld]
+enabled = true
+engineMode = 1
+maxBlockHeight = 320
+updateRadius = 2
+lavaObscures = false
+hiddenBlocks = ["#c:ores", "raw_copper_block", "raw_iron_block", "raw_gold_block"]
+
+[the_nether]
+enabled = true
+engineMode = 1
+maxBlockHeight = 128
+updateRadius = 2
+lavaObscures = true
+hiddenBlocks = ["ancient_debris"]
+EOF
 # Console panel for the HA sidebar (Ingress, port 8099), player sensor and pre-generation, next to the server
 python3 /konsole.py &
 # Loop instead of exec: during a night pause for the local AI (konsole.py writes /tmp/pause and stops the server)

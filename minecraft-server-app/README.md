@@ -6,6 +6,8 @@ Server-side mods (downloaded from Modrinth on every start, newest build for `ver
 - Lithium, FerriteCore, Krypton (network), Minecraft SQLite JDBC (needed by GrimAC), spark (profiler, `spark health`); Java runs with Aikar's flags
 - ViaVersion, ViaBackwards, ViaFabric (alpha): older clients can join
 - GrimAC: anti-cheat
+- Anti Xray (DrexHD): hidden overworld ores and ancient debris are not sent to clients (`config/antixray.toml`,
+  written by run.sh at every start)
 - LetMeDespawn: mobs that picked up items despawn again (less lag)
 - Just Mob Heads: every mob drops its head with 0.4 % (regeln.py sets the mod config)
 - LeashAll: players and all mobs can be leashed

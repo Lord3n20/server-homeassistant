@@ -1,8 +1,8 @@
 # Own small mod (seedschutz/): hides the seed hash, random slime chunks, strongholds stay where they are.
 # Its mixins only use primitive types, so the mixin library is enough to compile (no Minecraft jar needed).
 FROM eclipse-temurin:25-jdk AS seedschutz
-RUN curl -fsSL -o /mixin.jar "https://maven.fabricmc.net/net/fabricmc/sponge-mixin/0.17.5%2Bmixin.0.8.7/sponge-mixin-0.17.5%2Bmixin.0.8.7.jar" \
- && echo "03f0065023bfc3045d71bfb99872451d9ad5a0800a5a0dac34ab8c7d5c134f5d  /mixin.jar" | sha256sum -c -
+ADD --checksum=sha256:03f0065023bfc3045d71bfb99872451d9ad5a0800a5a0dac34ab8c7d5c134f5d \
+ "https://maven.fabricmc.net/net/fabricmc/sponge-mixin/0.17.5%2Bmixin.0.8.7/sponge-mixin-0.17.5%2Bmixin.0.8.7.jar" /mixin.jar
 COPY seedschutz /src
 RUN javac -proc:none -cp /mixin.jar -d /src/res $(find /src/src -name '*.java') && jar --create --file /seedschutz.jar -C /src/res .
 
