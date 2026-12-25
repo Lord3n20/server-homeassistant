@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "claimtp",
+  "version": "1.0.0",
+  "name": "ClaimTP",
+  "description": "/claimtp: teleport to your own Flan claim for iron ingots, with cooldown",
+  "environment": "*",
+  "entrypoints": { "main": ["claimtp.ClaimTp"] },
+  "depends": { "fabric-api": "*", "flan": "*", "minecraft": ">=26.3" }
+}
