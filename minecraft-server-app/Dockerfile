@@ -36,5 +36,8 @@ RUN curl -fsSL -o /tmp/ge.jar "https://cdn.modrinth.com/data/uFf18RCp/versions/A
  && mkdir -p /extra-mods && python3 /ohne_meteor.py /tmp/ge.jar /extra-mods/global-events-ohne-meteor.jar && rm /tmp/ge.jar
 COPY --from=seedschutz /seedschutz.jar /extra-mods/seedschutz.jar
 COPY --from=claimtp /claimtp.jar /extra-mods/claimtp.jar
+# Web map Dynmap CE: no Modrinth build for 26.x, pinned jar from the GitHub release
+ADD --chmod=644 --checksum=sha256:42f86f49187860f46887ac7ddd4d52332633e158d8b13d559154ab69ca72383f \
+ "https://github.com/webbukkit/dynmap/releases/download/ce-3.10.0/Dynmap-CE-3.10.0-fabric-26.1.jar" /extra-mods/dynmap.jar
 RUN chmod +x /run.sh
 ENTRYPOINT [ "/run.sh" ]

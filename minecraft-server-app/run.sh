@@ -37,15 +37,15 @@ export EXISTING_OPS_FILE=SYNCHRONIZE
 # Server-side mods, newest build for VERSION. "?" = optional: without a build for VERSION the server starts without it.
 # ZVzW5oNS = Incendium (Modrinth renamed the slug to incendium-legacy; the ID stays).
 # No krypton: it breaks ViaVersion compression, 26.4 clients cannot log in. Voice Chat only publishes betas. Voxy Server Side only exists up to 26.3, like the Voxy client mod.
-export MODRINTH_PROJECTS="fabric-api,tectonic,nullscape,towns-and-towers,moogs-voyager-structures,terralith,ZVzW5oNS:alpha,dungeons-and-taverns,structory,glitchcore:beta,serene-seasons:beta,serene-seasons-polymer,immersive-seasons,nature_reborn:beta,improved-weather,realistic-wildlife,villager-names-serilum,village-spawn-point,flan,lithium?,ferrite-core?,voxy-server-side?,simple-voice-chat:beta,chunky?,appleskin?,universal-graves?,fallingtree?,lmd?,viafabric:alpha,viaversion?:beta,viabackwards?:beta,just-mob-heads?,leashall?,spark?,bluemap?,anti-xray?,seedguard"
+export MODRINTH_PROJECTS="fabric-api,tectonic,nullscape,towns-and-towers,moogs-voyager-structures,terralith,ZVzW5oNS:alpha,dungeons-and-taverns,structory,glitchcore:beta,serene-seasons:beta,serene-seasons-polymer,immersive-seasons,nature_reborn:beta,improved-weather,realistic-wildlife,villager-names-serilum,village-spawn-point,flan,lithium?,ferrite-core?,voxy-server-side?,simple-voice-chat:beta,chunky?,appleskin?,universal-graves?,fallingtree?,lmd?,viafabric:alpha,viaversion?:beta,viabackwards?:beta,just-mob-heads?,leashall?,spark?,anti-xray?,seedguard"
 # Less lag without changing gameplay: Aikar's garbage collector flags (spark: profiler)
 export USE_AIKAR_FLAGS=TRUE
 export MODRINTH_DOWNLOAD_DEPENDENCIES=required
 export REMOVE_OLD_MODS=TRUE
 # Faster minecarts: vanilla experiment, for new worlds from the start (regeln.py switches it on for old ones)
 export INITIAL_ENABLED_PACKS="vanilla,minecart_improvements"
-# Global Events (patched without meteor, ohne_meteor.py), Seedschutz (seedschutz/) and /claimtp (claimtp/) come from the image
-export MODS=/extra-mods/global-events-ohne-meteor.jar,/extra-mods/seedschutz.jar,/extra-mods/claimtp.jar
+# Global Events (patched without meteor, ohne_meteor.py), Seedschutz (seedschutz/), /claimtp (claimtp/) and the web map Dynmap come from the image
+export MODS=/extra-mods/global-events-ohne-meteor.jar,/extra-mods/seedschutz.jar,/extra-mods/claimtp.jar,/extra-mods/dynmap.jar
 # Global Events: event every 30000 ticks (25 min); not a multiple of the day (24000), so events hit varying times of day
 export JVM_DD_OPTS="globalevents.takt:30000"
 # Spawn protection: Flan admin claim (doors, beds, chests, signs allowed; no building) and

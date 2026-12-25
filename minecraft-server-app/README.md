@@ -12,7 +12,7 @@ Server-side mods (downloaded from Modrinth on every start, newest build for `ver
 - Just Mob Heads: every mob drops its head with 0.4 % (regeln.py sets the mod config)
 - LeashAll: players and all mobs can be leashed
 - Game rules (regeln.py): minecarts up to 30 blocks/s (vanilla experiment `minecart_improvements`, needs long powered rails), 60 % of the players sleeping skips the night
-- BlueMap: web map on port 8100 (karte.py): one render thread, pauses while somebody is playing, no player positions
+- Dynmap CE (pinned in the Dockerfile): web map on port 8100 (karte.py): low resolution, one low-priority render thread, pauses while somebody is playing, no players and no chat on the map. Updates itself on block changes; `dynmap fullrender world` renders everything once
 - Voxy Server Side: sends far terrain to players with the Voxy client mod
 - Tectonic (overworld terrain), Nullscape (End terrain), Towns and Towers, Moog's Voyager Structures: world generation, server-only (libraries come as dependencies)
 - Terralith (biomes), Incendium (Nether), Dungeons and Taverns, Structory: more world generation
