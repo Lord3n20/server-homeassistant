@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "seedschutz",
+  "version": "1.0.0",
+  "name": "Seedschutz",
+  "environment": "server",
+  "mixins": ["seedschutz.mixins.json"],
+  "depends": {"minecraft": ">=26.3", "seedguard": "*"}
+}

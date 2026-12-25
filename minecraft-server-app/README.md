@@ -39,3 +39,13 @@ The number of players online is reported as `sensor.minecraft_spieler`.
 Night pause for the local AI: between 2 and 8 o'clock the app "KI (colibri)" may ask the server to pause when
 RAM is short. Players see a 5-minute countdown in chat (no countdown when nobody is online), the server stops,
 and starts again when the AI is done, at 8 o'clock at the latest.
+
+## Seed protection
+
+Against seed finders and SeedCracker. `/seed` is for operators only (vanilla). The world seed stays unchanged.
+
+- SeedGuard: random salts for structures, ores and decoration in chunks generated from now on
+  (`world/*-seeds.json`, keep them with the world).
+- Own mod `seedschutz/`: clients get a random value instead of the seed hash, slime chunks use a random salt
+  (old slime farms move), strongholds stay at their vanilla positions (`config/seedschutz-*`, keep them).
+- Still derivable: everything from chunks generated before 4.14.0, strongholds, end pillars, terrain and biomes.
