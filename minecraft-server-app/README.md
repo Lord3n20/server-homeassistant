@@ -3,9 +3,9 @@ Ports: 25565/tcp (game), 24454/udp (Simple Voice Chat), 8100/tcp (web map, only 
 
 Server-side mods (downloaded from Modrinth on every start, newest build for `version`):
 - Fabric API
-- Lithium, FerriteCore, Krypton (network), Minecraft SQLite JDBC (needed by GrimAC), spark (profiler, `spark health`); Java runs with Aikar's flags
+- Lithium, FerriteCore, Krypton (network), spark (profiler, `spark health`); Java runs with Aikar's flags
 - ViaVersion, ViaBackwards, ViaFabric (alpha): older clients can join
-- GrimAC: anti-cheat
+- No anti-cheat: GrimAC 2.3.74 kicks players on 26.3 (block states above 15 bits), fix only in alpha builds
 - Anti Xray (DrexHD): hidden overworld ores and ancient debris are not sent to clients (`config/antixray.toml`,
   written by run.sh at every start)
 - LetMeDespawn: mobs that picked up items despawn again (less lag)
