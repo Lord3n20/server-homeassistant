@@ -4,6 +4,7 @@ COPY run.sh /run.sh
 COPY konsole.py /konsole.py
 COPY spawnschutz.py /spawnschutz.py
 COPY regeln.py /regeln.py
+COPY karte.py /karte.py
 # Global Events without the meteor (the mod has no config): fixed version, checksum, patched once at build time
 COPY ohne_meteor.py /ohne_meteor.py
 RUN curl -fsSL -o /tmp/ge.jar "https://cdn.modrinth.com/data/uFf18RCp/versions/APVIeXZ0/global-events-2.0.0%2Bmc26.3.jar" \
