@@ -1,5 +1,5 @@
 Vanilla Minecraft Java server on Fabric, based on https://github.com/itzg/docker-minecraft-server.
-Ports: 25565/tcp (game), 24454/udp (Simple Voice Chat). Whitelist on, server hidden from pings.
+Ports: 25565/tcp (game), 24454/udp (Simple Voice Chat), 8100/tcp (web map, only inside the container network; the reverse proxy publishes it). Whitelist on, server hidden from pings.
 
 Server-side mods (downloaded from Modrinth on every start, newest build for `version`):
 - Fabric API
@@ -10,6 +10,7 @@ Server-side mods (downloaded from Modrinth on every start, newest build for `ver
 - Just Mob Heads: every mob drops its head with 0.4 % (regeln.py sets the mod config)
 - LeashAll: players and all mobs can be leashed
 - Game rules (regeln.py): minecarts up to 30 blocks/s (vanilla experiment `minecart_improvements`, needs long powered rails), 60 % of the players sleeping skips the night
+- BlueMap: web map on port 8100 (karte.py): one render thread, pauses while somebody is playing, no player positions
 - Voxy Server Side: sends far terrain to players with the Voxy client mod
 - Tectonic (overworld terrain), Nullscape (End terrain), Towns and Towers, Moog's Voyager Structures: world generation, server-only (libraries come as dependencies)
 - Terralith (biomes), Incendium (Nether), Dungeons and Taverns, Structory: more world generation

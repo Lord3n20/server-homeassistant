@@ -110,6 +110,10 @@ def koepfe(datei="/data/config/serilum/justmobheads.json"):
         c[k]["value"] = v
     json.dump(c, open(datei, "w"), indent=2)
 
+# Flan ships claim rules for mods that are not installed (Mekanism, Create ...): every load logged errors
+FLAN_FEHLT = (r"flan/claim_interactions_override/(mekanism_bin|npc|storage_drawers|wrenches|wrenches_ae2)\.json",
+              r"flan/claim_permission/create_contraption\.json")
+
 def datapack(welt):
     ziel = os.path.join(welt, "datapacks", "regeln")
     shutil.rmtree(ziel, ignore_errors=True)
@@ -117,7 +121,9 @@ def datapack(welt):
         pfad = os.path.join(ziel, pfad)
         os.makedirs(os.path.dirname(pfad), exist_ok=True)
         open(pfad, "w").write(text)
-    datei("pack.mcmeta", json.dumps({"pack": {"description": "Spielregeln", "min_format": 121, "max_format": 999}}))
+    datei("pack.mcmeta", json.dumps({
+        "pack": {"description": "Spielregeln", "min_format": 121, "max_format": 999},
+        "filter": {"block": [{"namespace": "flan", "path": p} for p in FLAN_FEHLT]}}))
     datei("data/minecraft/tags/function/load.json",
           json.dumps({"values": ["regeln:schlafen", "regeln:loren"]}))
     datei("data/regeln/function/schlafen.mcfunction", f"gamerule players_sleeping_percentage {SCHLAFEN}\n")
