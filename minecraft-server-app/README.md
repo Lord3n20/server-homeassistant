@@ -42,6 +42,13 @@ Night pause for the local AI: between 2 and 8 o'clock the app "KI (colibri)" may
 RAM is short. Players see a 5-minute countdown in chat (no countdown when nobody is online), the server stops,
 and starts again when the AI is done, at 8 o'clock at the latest.
 
+## /claimtp
+
+`/claimtp` teleports to your own Flan claim (own mod `claimtp/`, no operator rights needed). It costs 10 iron
+ingots with a cooldown of 30 minutes. With several claims it lists them (click or `/claimtp <number|name>`).
+The target is the claim home (`/flan setHome`) or a safe spot in the claim; nothing is taken if the teleport
+fails. Item, price and cooldown: `config/claimtp.properties`, applied immediately.
+
 ## Seed protection
 
 Against seed finders and SeedCracker. `/seed` is for operators only (vanilla). The world seed stays unchanged.

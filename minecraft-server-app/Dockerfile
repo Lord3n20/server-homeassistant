@@ -6,6 +6,22 @@ ADD --checksum=sha256:03f0065023bfc3045d71bfb99872451d9ad5a0800a5a0dac34ab8c7d5c
 COPY seedschutz /src
 RUN javac -proc:none -cp /mixin.jar -d /src/res $(find /src/src -name '*.java') && jar --create --file /seedschutz.jar -C /src/res .
 
+# Own small mod (claimtp/): /claimtp teleports to the own Flan claim for items. It uses Minecraft classes, so it
+# is compiled against the server jar and the pinned versions of loader, fabric-api and Flan.
+FROM eclipse-temurin:25-jdk AS claimtp
+WORKDIR /cp
+RUN curl -fsSL -o /server.jar https://piston-data.mojang.com/v1/objects/33680f5f2ac32864d6d7cf5e56a705fdb3e05f4c/server.jar \
+ && curl -fsSL -o loader.jar https://maven.fabricmc.net/net/fabricmc/fabric-loader/0.20.1/fabric-loader-0.20.1.jar \
+ && curl -fsSL -o flan.jar "https://cdn.modrinth.com/data/Si383TIH/versions/8PVcH9Li/flan-26.3-1.12.9-fabric.jar" \
+ && curl -fsSL -o /fabric-api.jar "https://cdn.modrinth.com/data/P7dR8mSH/versions/uim1dISX/fabric-api-0.170.0%2B26.3.jar" \
+ && printf '%s\n' "33680f5f2ac32864d6d7cf5e56a705fdb3e05f4c  /server.jar" | sha1sum -c - \
+ && echo "d0c5a082e07410aaff9de7ab196aa6b4236002870f9ba3ad5c1260fcce5110ad  loader.jar" | sha256sum -c - \
+ && printf '%s\n' "e3c28d585fa518f645670e4b920272eb0af582737b816213a6b42f82c06d8f42ada82b747a7fb1d62f7fe2c7207f327b555ba3828a0691c3d957d508c7d0df36  flan.jar" "a6788f663f7ab3744611952a1515d61373beb09d8db2f2646003c0260773da8300f6081eb8b67d485a2a7472b42093b85fb8fade63c4cd0284e24c755c49e854  /fabric-api.jar" | sha512sum -c - \
+ && jar xf /server.jar META-INF/versions META-INF/libraries && jar xf /fabric-api.jar META-INF/jars
+COPY claimtp /src
+RUN javac -proc:none -d /src/res -cp "$(find /cp -name '*.jar' | tr '\n' ':')" $(find /src/src -name '*.java') \
+ && jar --create --file /claimtp.jar -C /src/res .
+
 FROM itzg/minecraft-server:java25
 
 COPY run.sh /run.sh
@@ -19,5 +35,6 @@ RUN curl -fsSL -o /tmp/ge.jar "https://cdn.modrinth.com/data/uFf18RCp/versions/A
  && echo "c0530cb5924ec823821c91021d7fe0f124c4b230e04213f4a3d899b21425bb9668eb9183701fae85880a0787c883cca03b57b2f44830322bc67e79cffd4928c3  /tmp/ge.jar" | sha512sum -c - \
  && mkdir -p /extra-mods && python3 /ohne_meteor.py /tmp/ge.jar /extra-mods/global-events-ohne-meteor.jar && rm /tmp/ge.jar
 COPY --from=seedschutz /seedschutz.jar /extra-mods/seedschutz.jar
+COPY --from=claimtp /claimtp.jar /extra-mods/claimtp.jar
 RUN chmod +x /run.sh
 ENTRYPOINT [ "/run.sh" ]
