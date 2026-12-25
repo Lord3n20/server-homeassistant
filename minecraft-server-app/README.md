@@ -3,9 +3,11 @@ Ports: 25565/tcp (game), 24454/udp (Simple Voice Chat), 8100/tcp (web map, only 
 
 Server-side mods (downloaded from Modrinth on every start, newest build for `version`):
 - Fabric API
-- Lithium, FerriteCore, Krypton (network), spark (profiler, `spark health`); Java runs with Aikar's flags
-- ViaVersion, ViaBackwards, ViaFabric (alpha): older clients can join
+- Lithium, FerriteCore, spark (profiler, `spark health`); Java runs with Aikar's flags
+- ViaVersion, ViaBackwards, ViaFabric (alpha): older and 26.4.x clients can join (ViaVersion betas; no Krypton, it breaks the login)
 - No anti-cheat: GrimAC 2.3.74 kicks players on 26.3 (block states above 15 bits), fix only in alpha builds
+- Anti Xray (DrexHD): hidden overworld ores and ancient debris are not sent to clients (`config/antixray.toml`,
+  written by run.sh at every start)
 - LetMeDespawn: mobs that picked up items despawn again (less lag)
 - Just Mob Heads: every mob drops its head with 0.4 % (regeln.py sets the mod config)
 - LeashAll: players and all mobs can be leashed
@@ -39,3 +41,13 @@ The number of players online is reported as `sensor.minecraft_spieler`.
 Night pause for the local AI: between 2 and 8 o'clock the app "KI (colibri)" may ask the server to pause when
 RAM is short. Players see a 5-minute countdown in chat (no countdown when nobody is online), the server stops,
 and starts again when the AI is done, at 8 o'clock at the latest.
+
+## Seed protection
+
+Against seed finders and SeedCracker. `/seed` is for operators only (vanilla). The world seed stays unchanged.
+
+- SeedGuard: random salts for structures, ores and decoration in chunks generated from now on
+  (`world/*-seeds.json`, keep them with the world).
+- Own mod `seedschutz/`: clients get a random value instead of the seed hash, slime chunks use a random salt
+  (old slime farms move), strongholds stay at their vanilla positions (`config/seedschutz-*`, keep them).
+- Still derivable: everything from chunks generated before 4.14.0, strongholds, end pillars, terrain and biomes.

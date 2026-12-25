@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "seedschutz.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": ["FestungMixin", "HashMixin", "SlimeMixin"],
+  "injectors": {"defaultRequire": 1}
+}
