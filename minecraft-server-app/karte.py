@@ -14,3 +14,7 @@ DATEIEN = {
 os.makedirs(ORDNER, exist_ok=True)
 for name, text in DATEIEN.items():
     open(os.path.join(ORDNER, name), "w").write(text)
+# we run as root, the server does not: BlueMap creates further files in its folder
+besitzer = os.stat("/data")
+for pfad in [ORDNER] + [os.path.join(ORDNER, name) for name in DATEIEN]:
+    os.chown(pfad, besitzer.st_uid, besitzer.st_gid)
