@@ -64,6 +64,9 @@ schreiben("data/spawnschutz/function/pruefen.mcfunction",
     # notice on entering and leaving (the tag remembers who is inside)
     f"execute in minecraft:overworld as @a[tag=!spawnschutz,{box}] run function spawnschutz:rein\n"
     f"execute in minecraft:overworld as @a[tag=spawnschutz] unless entity @s[{box}] run function spawnschutz:raus\n"
+    # players inside cannot die (resistance V blocks all damage but void and /kill) and do not get hungry
+    f"execute in minecraft:overworld run effect give @a[{box}] minecraft:resistance 3 4 true\n"
+    f"execute in minecraft:overworld run effect give @a[{box}] minecraft:saturation 3 0 true\n"
     "schedule function spawnschutz:pruefen 1s replace\n")
 # into the void first, then kill: drops and XP fall out of the world
 # never with a player riding: the teleport would take the player along

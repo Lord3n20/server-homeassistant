@@ -7,6 +7,7 @@ import gzip, io, json, os, shutil, struct, sys
 
 TEMPO = 30       # blocks per second (vanilla 8, fastest horse about 14)
 SCHLAFEN = 60    # percent of players that must sleep to skip the night
+KOPF = 0.004     # chance of a mob head drop (0.4 %)
 FEATURE, PACK = "minecraft:minecart_improvements", "minecart_improvements"
 
 # Minimal NBT reader/writer; values are (tag type, payload), so writing keeps every type
@@ -95,6 +96,20 @@ def einschalten(level):
     os.replace(level + ".neu", level)
     print("[regeln] Experiment minecart_improvements eingeschaltet")
 
+def koepfe(datei="/data/config/serilum/justmobheads.json"):
+    """Just Mob Heads: every mob drops its head with KOPF percent (the mod writes the file on its first start)."""
+    if not os.path.exists(datei):
+        return
+    c = json.load(open(datei))
+    soll = {"mobSpecificDropChances": False, "enableStandardHeads": True,
+            "overallDropChance": KOPF, "creeperSkeletonZombieDropChance": KOPF}
+    for k, v in soll.items():
+        if k not in c:
+            print(f"[regeln] justmobheads.json: {k} fehlt")
+            continue
+        c[k]["value"] = v
+    json.dump(c, open(datei, "w"), indent=2)
+
 def datapack(welt):
     ziel = os.path.join(welt, "datapacks", "regeln")
     shutil.rmtree(ziel, ignore_errors=True)
@@ -109,6 +124,7 @@ def datapack(welt):
     datei("data/regeln/function/loren.mcfunction", f"gamerule max_minecart_speed {TEMPO}\n")
 
 if __name__ == "__main__":
+    koepfe()
     welt = sys.argv[1]
     level = os.path.join(welt, "level.dat")
     if os.path.exists(level):  # a new world gets both on the next start (INITIAL_ENABLED_PACKS covers the first)
