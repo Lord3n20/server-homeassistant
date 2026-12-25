@@ -34,7 +34,7 @@ export EXISTING_WHITELIST_FILE=SYNCHRONIZE
 export EXISTING_OPS_FILE=SYNCHRONIZE
 # Server-side mods, newest build for VERSION. "?" = optional: without a build for VERSION the server starts without it.
 # Simple Voice Chat only publishes betas. Voxy Server Side only exists up to 26.3, like the Voxy client mod.
-export MODRINTH_PROJECTS="fabric-api,tectonic,nullscape,towns-and-towers,moogs-voyager-structures,terralith,incendium:alpha,dungeons-and-taverns,structory,glitchcore:beta,serene-seasons:beta,serene-seasons-polymer,immersive-seasons,nature_reborn:beta,improved-weather,realistic-wildlife,villager-names-serilum,village-spawn-point,flan,lithium?,ferrite-core?,voxy-server-side?,simple-voice-chat:beta,chunky?,appleskin?,universal-graves?,fallingtree?,lmd?,viafabric:alpha,viaversion?,viabackwards?,grimac?,just-mob-heads?,leashall?,minecraft-sqlite-jdbc?,spark?,krypton?,bluemap?"
+export MODRINTH_PROJECTS="fabric-api,tectonic,nullscape,towns-and-towers,moogs-voyager-structures,terralith,incendium:alpha,dungeons-and-taverns,structory,glitchcore:beta,serene-seasons:beta,serene-seasons-polymer,immersive-seasons,nature_reborn:beta,improved-weather,realistic-wildlife,villager-names-serilum,village-spawn-point,flan,lithium?,ferrite-core?,voxy-server-side?,simple-voice-chat:beta,chunky?,appleskin?,universal-graves?,fallingtree?,lmd?,viafabric:alpha,viaversion?,viabackwards?,just-mob-heads?,leashall?,spark?,krypton?,bluemap?"
 # Less lag without changing gameplay: Aikar's garbage collector flags (krypton: network, spark: profiler)
 export USE_AIKAR_FLAGS=TRUE
 export MODRINTH_DOWNLOAD_DEPENDENCIES=required
