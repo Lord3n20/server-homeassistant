@@ -1,0 +1,717 @@
+{
+ "allowed": {
+  "blocks": [
+   {
+    "id": "quartz_pillar",
+    "properties": {
+     "axis": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "purpur_pillar",
+    "properties": {
+     "axis": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "hay_block",
+    "properties": {
+     "axis": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "bone_block",
+    "properties": {
+     "axis": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "deepslate",
+    "properties": {
+     "axis": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "basalt",
+    "properties": {
+     "axis": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "polished_basalt",
+    "properties": {
+     "axis": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "bamboo_block",
+    "properties": {
+     "axis": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "stripped_bamboo_block",
+    "properties": {
+     "axis": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "muddy_mangrove_roots",
+    "properties": {
+     "axis": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "ochre_froglight",
+    "properties": {
+     "axis": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "verdant_froglight",
+    "properties": {
+     "axis": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "pearlescent_froglight",
+    "properties": {
+     "axis": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "iron_bars",
+    "properties": {
+     "north": [
+      "all"
+     ],
+     "east": [
+      "all"
+     ],
+     "south": [
+      "all"
+     ],
+     "west": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "brown_mushroom_block",
+    "properties": {
+     "up": [
+      "all"
+     ],
+     "down": [
+      "all"
+     ],
+     "north": [
+      "all"
+     ],
+     "east": [
+      "all"
+     ],
+     "south": [
+      "all"
+     ],
+     "west": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "red_mushroom_block",
+    "properties": {
+     "up": [
+      "all"
+     ],
+     "down": [
+      "all"
+     ],
+     "north": [
+      "all"
+     ],
+     "east": [
+      "all"
+     ],
+     "south": [
+      "all"
+     ],
+     "west": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "mushroom_stem",
+    "properties": {
+     "up": [
+      "all"
+     ],
+     "down": [
+      "all"
+     ],
+     "north": [
+      "all"
+     ],
+     "east": [
+      "all"
+     ],
+     "south": [
+      "all"
+     ],
+     "west": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "end_rod",
+    "properties": {
+     "facing": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "carved_pumpkin",
+    "properties": {
+     "facing": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "jack_o_lantern",
+    "properties": {
+     "facing": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "loom",
+    "properties": {
+     "facing": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "stonecutter",
+    "properties": {
+     "facing": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "lectern",
+    "properties": {
+     "facing": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "grindstone",
+    "properties": {
+     "facing": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "bell",
+    "properties": {
+     "facing": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "furnace",
+    "properties": {
+     "facing": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "smoker",
+    "properties": {
+     "facing": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "blast_furnace",
+    "properties": {
+     "facing": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "barrel",
+    "properties": {
+     "facing": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "campfire",
+    "properties": {
+     "facing": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "soul_campfire",
+    "properties": {
+     "facing": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "white_glazed_terracotta",
+    "properties": {
+     "facing": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "orange_glazed_terracotta",
+    "properties": {
+     "facing": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "magenta_glazed_terracotta",
+    "properties": {
+     "facing": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "light_blue_glazed_terracotta",
+    "properties": {
+     "facing": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "yellow_glazed_terracotta",
+    "properties": {
+     "facing": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "lime_glazed_terracotta",
+    "properties": {
+     "facing": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "pink_glazed_terracotta",
+    "properties": {
+     "facing": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "gray_glazed_terracotta",
+    "properties": {
+     "facing": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "light_gray_glazed_terracotta",
+    "properties": {
+     "facing": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "cyan_glazed_terracotta",
+    "properties": {
+     "facing": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "purple_glazed_terracotta",
+    "properties": {
+     "facing": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "blue_glazed_terracotta",
+    "properties": {
+     "facing": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "brown_glazed_terracotta",
+    "properties": {
+     "facing": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "green_glazed_terracotta",
+    "properties": {
+     "facing": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "red_glazed_terracotta",
+    "properties": {
+     "facing": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "black_glazed_terracotta",
+    "properties": {
+     "facing": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "white_banner",
+    "properties": {
+     "rotation": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "orange_banner",
+    "properties": {
+     "rotation": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "magenta_banner",
+    "properties": {
+     "rotation": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "light_blue_banner",
+    "properties": {
+     "rotation": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "yellow_banner",
+    "properties": {
+     "rotation": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "lime_banner",
+    "properties": {
+     "rotation": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "pink_banner",
+    "properties": {
+     "rotation": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "gray_banner",
+    "properties": {
+     "rotation": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "light_gray_banner",
+    "properties": {
+     "rotation": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "cyan_banner",
+    "properties": {
+     "rotation": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "purple_banner",
+    "properties": {
+     "rotation": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "blue_banner",
+    "properties": {
+     "rotation": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "brown_banner",
+    "properties": {
+     "rotation": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "green_banner",
+    "properties": {
+     "rotation": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "red_banner",
+    "properties": {
+     "rotation": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "black_banner",
+    "properties": {
+     "rotation": [
+      "all"
+     ]
+    }
+   }
+  ],
+  "properties": {},
+  "tags": [
+   {
+    "id": "minecraft:stairs",
+    "properties": {
+     "facing": [
+      "all"
+     ],
+     "half": [
+      "all"
+     ],
+     "shape": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "minecraft:slabs",
+    "properties": {
+     "type": [
+      "top",
+      "bottom"
+     ]
+    }
+   },
+   {
+    "id": "minecraft:fences",
+    "properties": {
+     "north": [
+      "all"
+     ],
+     "east": [
+      "all"
+     ],
+     "south": [
+      "all"
+     ],
+     "west": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "minecraft:walls",
+    "properties": {
+     "up": [
+      "all"
+     ],
+     "north": [
+      "all"
+     ],
+     "east": [
+      "all"
+     ],
+     "south": [
+      "all"
+     ],
+     "west": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "c:glass_panes",
+    "properties": {
+     "north": [
+      "all"
+     ],
+     "east": [
+      "all"
+     ],
+     "south": [
+      "all"
+     ],
+     "west": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "minecraft:bars",
+    "properties": {
+     "north": [
+      "all"
+     ],
+     "east": [
+      "all"
+     ],
+     "south": [
+      "all"
+     ],
+     "west": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "minecraft:fence_gates",
+    "properties": {
+     "facing": [
+      "all"
+     ],
+     "in_wall": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "minecraft:trapdoors",
+    "properties": {
+     "facing": [
+      "all"
+     ],
+     "half": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "minecraft:logs",
+    "properties": {
+     "axis": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "minecraft:standing_signs",
+    "properties": {
+     "rotation": [
+      "all"
+     ]
+    }
+   },
+   {
+    "id": "minecraft:anvil",
+    "properties": {
+     "facing": [
+      "all"
+     ]
+    }
+   }
+  ]
+ },
+ "forbidden": {
+  "blocks": [],
+  "properties": {
+   "waterlogged": [
+    "all"
+   ]
+  },
+  "tags": []
+ },
+ "whitelist": true
+}
