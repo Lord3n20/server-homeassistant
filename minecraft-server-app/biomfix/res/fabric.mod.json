@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "biomfix",
+  "version": "1.0.0",
+  "name": "Biomfix",
+  "environment": "server",
+  "mixins": ["biomfix.mixins.json"],
+  "depends": {"minecraft": ">=26.3"}
+}

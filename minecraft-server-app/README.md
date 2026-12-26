@@ -50,6 +50,11 @@ ingots with a cooldown of 30 minutes. With several claims it lists them (click o
 The target is the claim home (`/flan setHome`) or a safe spot in the claim; nothing is taken if the teleport
 fails. Item, price and cooldown: `config/claimtp.properties`, applied immediately.
 
+## Crash fix for season changes
+
+Own mod `biomfix/` (since 4.18.1): antixray 1.4.17 crashed the server when biomes were sent again (season change
+with Serene Seasons, `/fillbiome`). Can go once antixray handles this itself.
+
 ## Seed protection
 
 Against seed finders and SeedCracker. `/seed` is for operators only (vanilla). The world seed stays unchanged.

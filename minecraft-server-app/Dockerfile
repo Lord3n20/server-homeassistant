@@ -22,6 +22,14 @@ COPY claimtp /src
 RUN javac -proc:none -d /src/res -cp "$(find /cp -name '*.jar' | tr '\n' ':')" $(find /src/src -name '*.java') \
  && jar --create --file /claimtp.jar -C /src/res .
 
+# Own small mod (biomfix/): season changes and /fillbiome crashed the server because antixray expects a chunk
+# packet whenever a paletted container is written. Uses Minecraft classes, built in the claimtp stage.
+FROM claimtp AS biomfix
+COPY --from=seedschutz /mixin.jar /cp/mixin.jar
+COPY biomfix /biomfix
+RUN javac -proc:none -d /biomfix/res -cp "$(find /cp -name '*.jar' | tr '\n' ':')" $(find /biomfix/src -name '*.java') \
+ && jar --create --file /biomfix.jar -C /biomfix/res .
+
 FROM itzg/minecraft-server:java25
 
 COPY run.sh /run.sh
@@ -36,6 +44,7 @@ RUN curl -fsSL -o /tmp/ge.jar "https://cdn.modrinth.com/data/uFf18RCp/versions/A
  && mkdir -p /extra-mods && python3 /ohne_meteor.py /tmp/ge.jar /extra-mods/global-events-ohne-meteor.jar && rm /tmp/ge.jar
 COPY --from=seedschutz /seedschutz.jar /extra-mods/seedschutz.jar
 COPY --from=claimtp /claimtp.jar /extra-mods/claimtp.jar
+COPY --from=biomfix /biomfix.jar /extra-mods/biomfix.jar
 # Web map Dynmap CE: no Modrinth build for 26.x, pinned jar from the GitHub release
 ADD --chmod=644 --checksum=sha256:42f86f49187860f46887ac7ddd4d52332633e158d8b13d559154ab69ca72383f \
  "https://github.com/webbukkit/dynmap/releases/download/ce-3.10.0/Dynmap-CE-3.10.0-fabric-26.1.jar" /extra-mods/dynmap.jar
