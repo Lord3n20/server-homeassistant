@@ -39,5 +39,10 @@ COPY --from=claimtp /claimtp.jar /extra-mods/claimtp.jar
 # Web map Dynmap CE: no Modrinth build for 26.x, pinned jar from the GitHub release
 ADD --chmod=644 --checksum=sha256:42f86f49187860f46887ac7ddd4d52332633e158d8b13d559154ab69ca72383f \
  "https://github.com/webbukkit/dynmap/releases/download/ce-3.10.0/Dynmap-CE-3.10.0-fabric-26.1.jar" /extra-mods/dynmap.jar
+# Debug stick for survival players (stick + chorus fruit): pinned mod; blocks and properties in debugstick/SDS.json,
+# only in own or trusted claims (claimtp/DebugStickGuard)
+ADD --chmod=644 --checksum=sha256:3f085bc573a172ad963cad5148b6a08307d05300cca66ef5a62ac4eb9ee4912b \
+ "https://cdn.modrinth.com/data/9rVMDWPD/versions/WIECNjRO/survival-debug-mod-1.2.4%%2B26.4.1.jar" /extra-mods/sds.jar
+COPY debugstick/SDS.json /SDS.json
 RUN chmod +x /run.sh
 ENTRYPOINT [ "/run.sh" ]

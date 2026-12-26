@@ -45,7 +45,7 @@ export REMOVE_OLD_MODS=TRUE
 # Faster minecarts: vanilla experiment, for new worlds from the start (regeln.py switches it on for old ones)
 export INITIAL_ENABLED_PACKS="vanilla,minecart_improvements"
 # Global Events (patched without meteor, ohne_meteor.py), Seedschutz (seedschutz/), /claimtp (claimtp/) and the web map Dynmap come from the image
-export MODS=/extra-mods/global-events-ohne-meteor.jar,/extra-mods/seedschutz.jar,/extra-mods/claimtp.jar,/extra-mods/dynmap.jar
+export MODS=/extra-mods/global-events-ohne-meteor.jar,/extra-mods/seedschutz.jar,/extra-mods/claimtp.jar,/extra-mods/dynmap.jar,/extra-mods/sds.jar
 # Global Events: event every 30000 ticks (25 min); not a multiple of the day (24000), so events hit varying times of day
 export JVM_DD_OPTS="globalevents.takt:30000"
 # Spawn protection: Flan admin claim (doors, beds, chests, signs allowed; no building) and
@@ -58,6 +58,8 @@ C=/data/config
 [ -f $C/tectonic.json ] && sed -i -E 's/("(temperature|vegetation)_scale": )[0-9.]+/\10.4/' $C/tectonic.json
 # Anti-Xray: ores out of sight are sent as stone (engine mode 1: cheapest, no fake ores), ancient debris as netherrack
 mkdir -p $C
+# Debug stick: the image is the truth (mod reads it at start)
+cp /SDS.json $C/SDS.json
 cat > $C/antixray.toml <<'EOF'
 enabled = true
 

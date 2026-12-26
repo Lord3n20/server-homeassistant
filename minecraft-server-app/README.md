@@ -58,3 +58,6 @@ Against seed finders and SeedCracker. `/seed` is for operators only (vanilla). T
 - Own mod `seedschutz/`: clients get a random value instead of the seed hash, slime chunks use a random salt
   (old slime farms move), strongholds stay at their vanilla positions (`config/seedschutz-*`, keep them).
 - Still derivable: everything from chunks generated before 4.14.0, strongholds, end pillars, terrain and biomes.
+
+**Debug-Stick** (seit 4.17.0): Stock + Chorusfrucht. Linksklick wählt die Eigenschaft, Rechtsklick ändert sie
+(Schleichen: rückwärts). Nur im eigenen oder vertrauten Claim; nur Ausrichtung, Form und Verbindungen.

@@ -40,6 +40,7 @@ public class ClaimTp implements ModInitializer {
     @Override
     public void onInitialize() {
         config(); // write the default file on the first start
+        DebugStickGuard.register();
         CommandRegistrationCallback.EVENT.register((dispatcher, access, env) -> dispatcher.register(
             Commands.literal("claimtp")
                 .executes(c -> run(c.getSource(), null))
