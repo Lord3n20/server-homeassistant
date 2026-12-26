@@ -15,7 +15,7 @@ optionen() {
     export VIEW_DISTANCE="$(o '.view_distance')"
     export SIMULATION_DISTANCE="$(o '.simulation_distance')"
     export ENFORCE_WHITELIST="$(o '.enforce_whitelist | if . == null then true else . end')"
-    export ENABLE_STATUS="$(o '.enable_status | if . == null then false else . end')"
+    export ENABLE_STATUS="$(o '.enable_status | if . == null then true else . end')"
     export PREVENT_PROXY_CONNECTIONS="$(o '.prevent_proxy_connections | if . == null then true else . end')"
     export RATE_LIMIT="$(o '.rate_limit | if . == null then 500 else . end')"
     export WHITELIST="$(o '(.whitelist // []) | join(",")')"
@@ -28,6 +28,8 @@ optionen() {
   fi
 }
 optionen
+# The status ping must not reveal who is playing
+export HIDE_ONLINE_PLAYERS=TRUE
 # The options are the truth: names removed there also leave whitelist.json/ops.json
 export ENABLE_WHITELIST=TRUE
 export EXISTING_WHITELIST_FILE=SYNCHRONIZE
@@ -37,7 +39,7 @@ export EXISTING_OPS_FILE=SYNCHRONIZE
 # Server-side mods, newest build for VERSION. "?" = optional: without a build for VERSION the server starts without it.
 # ZVzW5oNS = Incendium (Modrinth renamed the slug to incendium-legacy; the ID stays).
 # No krypton: it breaks ViaVersion compression, 26.4 clients cannot log in. Voice Chat only publishes betas. Voxy Server Side only exists up to 26.3, like the Voxy client mod.
-export MODRINTH_PROJECTS="fabric-api,tectonic,nullscape,towns-and-towers,moogs-voyager-structures,terralith,ZVzW5oNS:alpha,dungeons-and-taverns,structory,glitchcore:beta,serene-seasons:beta,serene-seasons-polymer,immersive-seasons,nature_reborn:beta,improved-weather,realistic-wildlife,villager-names-serilum,village-spawn-point,flan,lithium?,ferrite-core?,voxy-server-side?,simple-voice-chat:beta,chunky?,appleskin?,universal-graves?,fallingtree?,lmd?,viafabric:alpha,viaversion?:beta,viabackwards?:beta,just-mob-heads?,leashall?,spark?,anti-xray?,seedguard"
+export MODRINTH_PROJECTS="fabric-api,minimotd,tectonic,nullscape,towns-and-towers,moogs-voyager-structures,terralith,ZVzW5oNS:alpha,dungeons-and-taverns,structory,glitchcore:beta,serene-seasons:beta,serene-seasons-polymer,immersive-seasons,nature_reborn:beta,improved-weather,realistic-wildlife,villager-names-serilum,village-spawn-point,flan,lithium?,ferrite-core?,voxy-server-side?,simple-voice-chat:beta,chunky?,appleskin?,universal-graves?,fallingtree?,lmd?,viafabric:alpha,viaversion?:beta,viabackwards?:beta,just-mob-heads?,leashall?,spark?,anti-xray?,seedguard"
 # Less lag without changing gameplay: Aikar's garbage collector flags (spark: profiler)
 export USE_AIKAR_FLAGS=TRUE
 export MODRINTH_DOWNLOAD_DEPENDENCIES=required
@@ -58,6 +60,9 @@ C=/data/config
 [ -f $C/tectonic.json ] && sed -i -E 's/("(temperature|vegetation)_scale": )[0-9.]+/\10.4/' $C/tectonic.json
 # Anti-Xray: ores out of sight are sent as stone (engine mode 1: cheapest, no fake ores), ancient debris as netherrack
 mkdir -p $C
+# Random MOTD per ping (motd.conf), the image is the truth
+mkdir -p $C/MiniMOTD
+cp /motd.conf $C/MiniMOTD/main.conf
 # Debug stick: the image is the truth (mod reads it at start)
 cp /SDS.json $C/SDS.json
 cat > $C/antixray.toml <<'EOF'

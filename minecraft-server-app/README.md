@@ -1,8 +1,9 @@
 Vanilla Minecraft Java server on Fabric, based on https://github.com/itzg/docker-minecraft-server.
-Ports: 25565/tcp (game), 24454/udp (Simple Voice Chat), 8100/tcp (web map, only inside the container network; the reverse proxy publishes it). Whitelist on, server hidden from pings.
+Ports: 25565/tcp (game), 24454/udp (Simple Voice Chat), 8100/tcp (web map, only inside the container network; the reverse proxy publishes it). Whitelist on; answers pings with a random MOTD, player names hidden.
 
 Server-side mods (downloaded from Modrinth on every start, newest build for `version`):
 - Fabric API
+- MiniMOTD: random MOTD per ping (`motd.conf`)
 - Lithium, FerriteCore, spark (profiler, `spark health`); Java runs with Aikar's flags
 - ViaVersion, ViaBackwards, ViaFabric (alpha): older and 26.4.x clients can join (ViaVersion betas; no Krypton, it breaks the login)
 - No anti-cheat: GrimAC 2.3.74 kicks players on 26.3 (block states above 15 bits), fix only in alpha builds
