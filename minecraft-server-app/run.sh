@@ -63,6 +63,7 @@ mkdir -p $C
 # Random MOTD per ping (motd.conf), the image is the truth
 mkdir -p $C/MiniMOTD
 cp /motd.conf $C/MiniMOTD/main.conf
+chown -R 1000:1000 $C/MiniMOTD  # MiniMOTD creates icons/ there
 # Debug stick: the image is the truth (mod reads it at start)
 cp /SDS.json $C/SDS.json
 cat > $C/antixray.toml <<'EOF'
