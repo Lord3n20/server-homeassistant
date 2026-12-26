@@ -290,14 +290,18 @@ function addLines(text) {
     add(ln, /\\/(ERROR|FATAL)\\]|Exception/.test(ln) ? "e" : /\\/WARN\\]/.test(ln) ? "w" : "");
   }
 }
+// Server or app off: ask less often (every failed request ends up as an error in the proxy log)
+let wait = 1500;
 async function poll() {
+  if (document.hidden) { setTimeout(poll, 1500); return; }
   try {
     const r = await fetch("log?pos=" + pos, {cache: "no-store"});
     const j = await r.json();
     if (j.reset && pos !== -1) add("— Log neu begonnen (Server-Neustart) —", "c");
     pos = j.pos; if (j.text) addLines(j.text);
-  } catch (e) {}
-  setTimeout(poll, 1500);
+    wait = 1500;
+  } catch (e) { wait = Math.min(wait * 2, 60000); }
+  setTimeout(poll, wait);
 }
 async function send(c) {
   c = c.trim().replace(/^\\//, ""); if (!c) return;
