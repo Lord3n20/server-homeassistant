@@ -44,5 +44,6 @@ ADD --chmod=644 --checksum=sha256:42f86f49187860f46887ac7ddd4d52332633e158d8b13d
 ADD --chmod=644 --checksum=sha256:3f085bc573a172ad963cad5148b6a08307d05300cca66ef5a62ac4eb9ee4912b \
  "https://cdn.modrinth.com/data/9rVMDWPD/versions/WIECNjRO/survival-debug-mod-1.2.4%2B26.4.1.jar" /extra-mods/sds.jar
 COPY debugstick/SDS.json /SDS.json
+COPY motd.conf /motd.conf
 RUN chmod +x /run.sh
 ENTRYPOINT [ "/run.sh" ]

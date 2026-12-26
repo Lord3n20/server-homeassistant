@@ -49,7 +49,7 @@ configuration:
     description: Kickt Spieler sofort, wenn sie von der Whitelist entfernt werden
   enable_status:
     name: In Serverliste sichtbar
-    description: Aus = Server antwortet nicht auf Ping (unsichtbar für Scanner wie Shodan); Beitreten geht trotzdem
+    description: An = Zufallssprüche in der Serverliste; aus = Server antwortet nicht auf Ping (unsichtbar für Scanner wie Shodan); Beitreten geht trotzdem
   prevent_proxy_connections:
     name: Proxy-Verbindungen blockieren
     description: Lehnt Spieler ab, deren IP nicht zur Mojang-Anmeldung passt
