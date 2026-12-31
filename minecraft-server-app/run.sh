@@ -60,6 +60,7 @@ C=/data/config
 [ -f $C/tectonic.json ] && sed -i -E 's/("(temperature|vegetation)_scale": )[0-9.]+/\10.4/' $C/tectonic.json
 # Anti-Xray: ores out of sight are sent as stone (engine mode 1: cheapest, no fake ores), ancient debris as netherrack
 mkdir -p $C
+chown 1000:1000 $C  # new installation: else the mods cannot write their settings and the server does not start
 # Random MOTD per ping (motd.conf), the image is the truth
 mkdir -p $C/MiniMOTD
 cp /motd.conf $C/MiniMOTD/main.conf
