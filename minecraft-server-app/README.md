@@ -43,6 +43,13 @@ Night pause for the local AI: between 2 and 8 o'clock the app "KI (colibri)" may
 RAM is short. Players see a 5-minute countdown in chat (no countdown when nobody is online), the server stops,
 and starts again when the AI is done, at 8 o'clock at the latest.
 
+Emergency start: once the server is up, its mods and Fabric launcher are remembered in `/data/.mods-gut`. If a later
+start fails before the server is ready (no internet, broken mod update), it starts once more with those, without
+downloads. The sensor attribute `notstart` tells so; a restart tries the normal way again.
+
+Short help: every player sees it once in chat, `/trigger hilfe` shows it again. The environment variable
+`KARTE_URL` (https) adds a link to the web map.
+
 ## /claimtp
 
 `/claimtp` teleports to your own Flan claim (own mod `claimtp/`, no operator rights needed). It costs 10 iron

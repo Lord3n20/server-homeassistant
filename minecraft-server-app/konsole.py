@@ -10,11 +10,14 @@ sensor.minecraft_spieler. Once per world it starts Chunky pre-generation
 Between 2 and 8 o'clock the local AI (app colibri) may ask for a pause (POST /pause from the app network):
 players get a countdown, the server stops, and starts again when the AI is done (8 o'clock at the latest).
 """
+import glob
 import gzip
 import ipaddress
 import json
 import os
 import re
+import shutil
+import socket
 import struct
 import subprocess
 import threading
@@ -69,15 +72,63 @@ def run_command(cmd):
 SENSOR_URL = "http://supervisor/core/api/states/sensor.minecraft_spieler"
 
 
-def players_sensor():
-    """Sends the player count to Home Assistant every minute; skips while RCON is not reachable."""
+def varint(n):
+    out = b""
     while True:
+        n, b = n >> 7, n & 127
+        out += bytes([b | 128 if n else b])
+        if not n:
+            return out
+
+
+def status_ping():
+    """(online, max) from the server list ping, or None. Unlike RCON it leaves no lines in the server log."""
+    port = int(os.environ.get("SERVER_PORT") or 25565)
+
+    def read_varint(f):
+        n = shift = 0
+        while True:
+            b = f.read(1)
+            if not b or shift > 28:
+                raise ValueError("Verbindung beendet")
+            n |= (b[0] & 127) << shift
+            shift += 7
+            if not b[0] & 128:
+                return n
+
+    try:
+        with socket.create_connection(("127.0.0.1", port), timeout=5) as s, s.makefile("rb") as f:
+            host = b"localhost"
+            hello = b"\0" + varint(0) + varint(len(host)) + host + struct.pack(">H", port) + varint(1)
+            s.sendall(varint(len(hello)) + hello + b"\x01\x00")
+            read_varint(f)  # packet length
+            if read_varint(f) != 0:
+                return None
+            data = json.loads(f.read(read_varint(f)))["players"]
+            return int(data["online"]), int(data["max"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def players_now():
+    """(online, max): by status ping, by RCON if the ping is switched off (enable_status) or fails."""
+    count = status_ping()
+    if count is None:
         ok, out = run_command("list")
         m = re.search(r"There are (\d+) of a max of (\d+)", out) if ok else None
-        if m:
-            body = json.dumps({"state": int(m.group(1)), "attributes": {
+        count = (int(m.group(1)), int(m.group(2))) if m else None
+    return count
+
+
+def players_sensor():
+    """Sends the player count to Home Assistant every minute; skips while the server is not reachable."""
+    while True:
+        count = players_now()
+        if count:
+            body = json.dumps({"state": count[0], "attributes": {
                 "friendly_name": "Minecraft – Spieler online", "unit_of_measurement": "Spieler",
-                "state_class": "measurement", "icon": "mdi:minecraft", "max_players": int(m.group(2))}})
+                "state_class": "measurement", "icon": "mdi:minecraft", "max_players": count[1],
+                "notstart": os.path.exists("/tmp/notstart")}})
             try:
                 req = urllib.request.Request(SENSOR_URL, body.encode(), method="POST", headers={
                     "Authorization": "Bearer " + os.environ["SUPERVISOR_TOKEN"],
@@ -128,12 +179,43 @@ def weltgrenze(welt):
         open(marker, "w").close()
 
 
+GUT = "/data/.mods-gut"
+
+
+def mods_sichern():
+    """The server is up: remember its mods and Fabric launcher for an emergency start (run.sh)."""
+    open("/tmp/bereit", "w").close()
+    if os.path.exists("/tmp/notstart"):
+        return
+    version = os.environ.get("VERSION", "")
+    neu = GUT + ".neu"
+    try:
+        launcher = max(glob.glob(f"/data/fabric-server-mc.{glob.escape(version)}-*.jar"), key=os.path.getmtime)
+        shutil.rmtree(neu, ignore_errors=True)
+        os.makedirs(f"{neu}/mods")
+        for jar in glob.glob("/data/mods/*.jar"):
+            shutil.copy2(jar, f"{neu}/mods/")
+        for name, text in (("version", version), ("launcher", launcher)):
+            with open(f"{neu}/{name}", "w") as f:
+                f.write(text)
+        owner = os.stat("/data")
+        for ordner, _, dateien in os.walk(neu):
+            for pfad in [ordner] + [os.path.join(ordner, d) for d in dateien]:
+                os.chown(pfad, owner.st_uid, owner.st_gid)
+        shutil.rmtree(GUT, ignore_errors=True)
+        os.rename(neu, GUT)
+        print("[notstart] Mods dieses Starts als funktionierend gemerkt", flush=True)
+    except (OSError, ValueError) as e:
+        print(f"[notstart] Mods nicht gesichert: {e}", flush=True)
+
+
 def pregen():
     """Waits for the server, then continues an interrupted Chunky run or starts the first one for this world."""
     radius = int(os.environ.get("PREGEN_RADIUS") or 0)
     marker = f"/data/.pregen-{os.environ.get('LEVEL', 'world')}"
     while not run_command("list")[0]:
         time.sleep(15)
+    mods_sichern()
     # Spawn protection again now that the server runs: a new world has level.dat (spawn point) only now,
     # and Flan has written its config on the first start. Then load both.
     welt = f"/data/{os.environ.get('LEVEL', 'world')}"
@@ -159,9 +241,8 @@ pause_lock = threading.Lock()
 
 
 def players():
-    ok, out = run_command("list")
-    m = re.search(r"There are (\d+)", out) if ok else None
-    return int(m.group(1)) if m else None
+    count = players_now()
+    return count[0] if count else None
 
 
 def countdown_seconds():

@@ -60,6 +60,7 @@ C=/data/config
 [ -f $C/tectonic.json ] && sed -i -E 's/("(temperature|vegetation)_scale": )[0-9.]+/\10.4/' $C/tectonic.json
 # Anti-Xray: ores out of sight are sent as stone (engine mode 1: cheapest, no fake ores), ancient debris as netherrack
 mkdir -p $C
+chown 1000:1000 $C  # new installation: else the mods cannot write their settings and the server does not start
 # Random MOTD per ping (motd.conf), the image is the truth
 mkdir -p $C/MiniMOTD
 cp /motd.conf $C/MiniMOTD/main.conf
@@ -89,16 +90,38 @@ EOF
 python3 /konsole.py &
 # Loop instead of exec: during a night pause for the local AI (konsole.py writes /tmp/pause and stops the server)
 # the container stays up and the server starts again once the file is gone. Any other end of the server ends the add-on.
+# No internet or an unusable new mod version: one emergency start with the mods, loader and lists of the last start
+# that worked (saved by konsole.py in /data/.mods-gut). A manual restart tries the normal way again.
+GUT=/data/.mods-gut
+notstart_moeglich() {
+  [ ! -f /tmp/bereit ] && [ ! -f /tmp/pause ] && [ -f "$GUT/launcher" ] \
+    && [ "$(cat "$GUT/version" 2>/dev/null)" = "$VERSION" ] && [ -f "$(cat "$GUT/launcher")" ]
+}
 trap 'kill -TERM "$pid" 2>/dev/null; wait "$pid"; rm -f /tmp/pause; exit 0' TERM INT
 while true; do
   optionen
   python3 /spawnschutz.py "/data/${LEVEL:-world}" "${SPAWNSCHUTZ:-0}" vorstart
   python3 /regeln.py "/data/${LEVEL:-world}"
   python3 /karte.py
+  rm -f /tmp/bereit /tmp/notstart
   /image/scripts/start "$@" &
   pid=$!
   wait "$pid"
   code=$?
+  if [ "$code" -ne 0 ] && notstart_moeglich; then
+    echo "[notstart] Start fehlgeschlagen (Code $code), starte mit den zuletzt funktionierenden Mods"
+    touch /tmp/notstart
+    mkdir -p /data/mods && rm -f /data/mods/*.jar && cp -a "$GUT"/mods/*.jar /data/mods/
+    (
+      unset MODRINTH_PROJECTS
+      export REMOVE_OLD_MODS=FALSE EXISTING_WHITELIST_FILE=SKIP EXISTING_OPS_FILE=SKIP
+      export FABRIC_LAUNCHER="$(cat "$GUT/launcher")"
+      exec /image/scripts/start "$@"
+    ) &
+    pid=$!
+    wait "$pid"
+    code=$?
+  fi
   [ -f /tmp/pause ] || exit "$code"
   echo "[pause] Server pausiert für die lokale KI"
   while [ -f /tmp/pause ]; do sleep 10; done
