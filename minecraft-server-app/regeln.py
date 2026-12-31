@@ -114,20 +114,52 @@ def koepfe(datei="/data/config/serilum/justmobheads.json"):
 FLAN_FEHLT = (r"flan/claim_interactions_override/(mekanism_bin|npc|storage_drawers|wrenches|wrenches_ae2)\.json",
               r"flan/claim_permission/create_contraption\.json")
 
+def hilfe(datei):
+    """Short help in chat: once per player, again with /trigger hilfe (checked once per second)."""
+    def titel(text):
+        return {"text": text, "color": "gold"}
+    def befehl(text, tipp):
+        return {"text": text, "color": "aqua", "click_event": {"action": "suggest_command", "command": text},
+                "hover_event": {"action": "show_text", "value": tipp}}
+    zeilen = [
+        [{"text": "Kurz erklärt", "color": "yellow", "bold": True}],
+        [titel("Grundstück: "), "mit der goldenen Hacke zwei Ecken anklicken (bis 5000 Blöcke)."],
+        [titel("Heim: "), befehl("/claimtp", "Klick: in den Chat übernehmen"),
+         " bringt dich zu deinem Grundstück (10 Eisenbarren, alle 30 Minuten)."],
+        [titel("Debug-Stick: "), "Stock + Chorusfrucht, dreht und formt Blöcke auf deinem Grundstück."],
+        [titel("Nacht: "), f"{SCHLAFEN} % der Spieler müssen schlafen."],
+    ]
+    karte = os.environ.get("KARTE_URL", "")
+    if karte.startswith("https://"):
+        zeilen.append([titel("Karte: "), {"text": karte.removeprefix("https://"), "color": "aqua", "underlined": True,
+                       "click_event": {"action": "open_url", "url": karte}}])
+    zeilen.append([{"text": "Nochmal lesen: ", "color": "gray"},
+                   befehl("/trigger hilfe", "Klick: in den Chat übernehmen")])
+    datei("data/regeln/function/hilfe_start.mcfunction",
+          "scoreboard objectives add hilfe trigger\nschedule function regeln:hilfe_takt 1s replace\n")
+    datei("data/regeln/function/hilfe_takt.mcfunction",
+          "execute as @a[tag=!hilfe_gesehen] run function regeln:hilfe\n"
+          "execute as @a[scores={hilfe=1..}] run function regeln:hilfe\n"
+          "schedule function regeln:hilfe_takt 1s replace\n")
+    datei("data/regeln/function/hilfe.mcfunction",
+          "".join(f"tellraw @s {json.dumps(z, ensure_ascii=False)}\n" for z in zeilen)
+          + "tag @s add hilfe_gesehen\nscoreboard players set @s hilfe 0\nscoreboard players enable @s hilfe\n")
+
 def datapack(welt):
     ziel = os.path.join(welt, "datapacks", "regeln")
     shutil.rmtree(ziel, ignore_errors=True)
     def datei(pfad, text):
         pfad = os.path.join(ziel, pfad)
         os.makedirs(os.path.dirname(pfad), exist_ok=True)
-        open(pfad, "w").write(text)
+        open(pfad, "w", encoding="utf-8").write(text)
     datei("pack.mcmeta", json.dumps({
         "pack": {"description": "Spielregeln", "min_format": 121, "max_format": 999},
         "filter": {"block": [{"namespace": "flan", "path": p} for p in FLAN_FEHLT]}}))
     datei("data/minecraft/tags/function/load.json",
-          json.dumps({"values": ["regeln:schlafen", "regeln:loren"]}))
+          json.dumps({"values": ["regeln:schlafen", "regeln:loren", "regeln:hilfe_start"]}))
     datei("data/regeln/function/schlafen.mcfunction", f"gamerule players_sleeping_percentage {SCHLAFEN}\n")
     datei("data/regeln/function/loren.mcfunction", f"gamerule max_minecart_speed {TEMPO}\n")
+    hilfe(datei)
 
 if __name__ == "__main__":
     koepfe()
