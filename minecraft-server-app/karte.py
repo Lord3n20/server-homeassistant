@@ -7,7 +7,7 @@ import zipfile
 JAR = "/extra-mods/dynmap.jar"
 ORDNER = "/data/dynmap"  # Dynmap on Fabric reads its settings here
 
-# The map is public and must cost little: online players live (name and position), no chat, one low-priority render thread,
+# The map is public and must cost little: every online player live (face, position, health, armor), no chat, one low-priority render thread,
 # full renders wait while somebody is playing, block changes are rendered right away.
 WERTE = {
     "deftemplatesuffix": "lowres",
@@ -21,9 +21,12 @@ WERTE = {
     "fullrenderplayerlimit": "1",
     "updateplayerlimit": "0",  # else never updated: the empty server pauses, nothing renders then
     "display-whitelist": "false",
-    "showplayerfacesinmenu": "false",
+    "showplayerfacesinmenu": "true",
+    "showplayerfaces": "true",  # skins in list and on the markers
+    "showplayerhealth": "true",  # health and armor bars under the markers
+    "hide-if-invisiblity-potion": "false",  # nobody is hidden on the map
     "allowwebchat": "false",
-    "sendhealth": "false",
+    "sendhealth": "true",
     "sendposition": "true",
     "joinmessage": '""',
     "quitmessage": '""',
