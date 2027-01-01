@@ -88,6 +88,13 @@ hiddenBlocks = ["ancient_debris", "nether_quartz_ore", "nether_gold_ore", "gold_
 EOF
 # Console panel for the HA sidebar (Ingress, port 8099), player sensor and pre-generation, next to the server
 python3 /konsole.py &
+# Nobody is hidden on the web map: the list is emptied before every start, and a "dynmap hide" during play
+# (players may hide themselves) is taken back within half a minute
+VERSTECKT=/data/dynmap/hiddenplayers.txt
+while sleep 30; do
+  [ -s $VERSTECKT ] || continue
+  for name in $(grep -v '^#' $VERSTECKT | tr -d '\r'); do rcon-cli dynmap show "$name" </dev/null; done
+done &
 # Loop instead of exec: during a night pause for the local AI (konsole.py writes /tmp/pause and stops the server)
 # the container stays up and the server starts again once the file is gone. Any other end of the server ends the add-on.
 # No internet or an unusable new mod version: one emergency start with the mods, loader and lists of the last start
@@ -103,6 +110,7 @@ while true; do
   python3 /spawnschutz.py "/data/${LEVEL:-world}" "${SPAWNSCHUTZ:-0}" vorstart
   python3 /regeln.py "/data/${LEVEL:-world}"
   python3 /karte.py
+  rm -f $VERSTECKT
   rm -f /tmp/bereit /tmp/notstart
   /image/scripts/start "$@" &
   pid=$!
