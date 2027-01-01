@@ -30,6 +30,15 @@ COPY biomfix /biomfix
 RUN javac -proc:none -d /biomfix/res -cp "$(find /cp -name '*.jar' | tr '\n' ':')" $(find /biomfix/src -name '*.java') \
  && jar --create --file /biomfix.jar -C /biomfix/res .
 
+# Own small mod (tiere/): dogs that do not sit catch up with their owner (also on water), and dogs, allays and
+# named mobs show on the web map. Compiled against Minecraft, Fabric API and Dynmap.
+FROM claimtp AS tiere
+ADD --checksum=sha256:42f86f49187860f46887ac7ddd4d52332633e158d8b13d559154ab69ca72383f \
+ "https://github.com/webbukkit/dynmap/releases/download/ce-3.10.0/Dynmap-CE-3.10.0-fabric-26.1.jar" /cp/dynmap.jar
+COPY tiere /tiere
+RUN javac -proc:none -d /tiere/res -cp "$(find /cp -name '*.jar' | tr '\n' ':')" $(find /tiere/src -name '*.java') \
+ && jar --create --file /tiere.jar -C /tiere/res .
+
 FROM itzg/minecraft-server:java25
 
 COPY run.sh /run.sh
@@ -45,6 +54,7 @@ RUN curl -fsSL -o /tmp/ge.jar "https://cdn.modrinth.com/data/uFf18RCp/versions/A
 COPY --from=seedschutz /seedschutz.jar /extra-mods/seedschutz.jar
 COPY --from=claimtp /claimtp.jar /extra-mods/claimtp.jar
 COPY --from=biomfix /biomfix.jar /extra-mods/biomfix.jar
+COPY --from=tiere /tiere.jar /extra-mods/tiere.jar
 # Web map Dynmap CE: no Modrinth build for 26.x, pinned jar from the GitHub release
 ADD --chmod=644 --checksum=sha256:42f86f49187860f46887ac7ddd4d52332633e158d8b13d559154ab69ca72383f \
  "https://github.com/webbukkit/dynmap/releases/download/ce-3.10.0/Dynmap-CE-3.10.0-fabric-26.1.jar" /extra-mods/dynmap.jar

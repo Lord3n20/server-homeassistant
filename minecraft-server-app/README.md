@@ -50,6 +50,13 @@ downloads. The sensor attribute `notstart` tells so; a restart tries the normal 
 Short help: every player sees it once in chat, `/trigger hilfe` shows it again. The environment variable
 `KARTE_URL` (https) adds a link to the web map.
 
+## Dogs and other animals
+
+Own mod `tiere/`: a tamed dog that is not told to sit and not leashed is teleported to its owner once it is 100
+blocks away (same dimension), also when the owner is in a boat or swimming. 100 blocks is within the simulation
+distance, so the dog is still loaded. Not while the owner flies or is in lava. The web map has a layer "Tiere" with
+tamed dogs, allays and named mobs; an unloaded one stays at its last position, a dead one disappears.
+
 ## /claimtp
 
 `/claimtp` teleports to your own Flan claim (own mod `claimtp/`, no operator rights needed). It costs 10 iron

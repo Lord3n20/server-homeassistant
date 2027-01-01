@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "tiere",
+  "version": "1.0.0",
+  "name": "Tiere",
+  "description": "Dogs that should not sit catch up with their owner; dogs, allays and named mobs on the web map",
+  "environment": "*",
+  "entrypoints": { "main": ["tiere.Tiere"] },
+  "depends": { "fabric-api": "*", "dynmap": "*", "minecraft": ">=26.3" }
+}
