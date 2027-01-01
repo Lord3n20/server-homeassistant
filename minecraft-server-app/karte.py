@@ -7,7 +7,7 @@ import zipfile
 JAR = "/extra-mods/dynmap.jar"
 ORDNER = "/data/dynmap"  # Dynmap on Fabric reads its settings here
 
-# The map is public and must cost little: no players, no chat, one low-priority render thread,
+# The map is public and must cost little: online players live (name and position), no chat, one low-priority render thread,
 # full renders wait while somebody is playing, block changes are rendered right away.
 WERTE = {
     "deftemplatesuffix": "lowres",
@@ -20,16 +20,16 @@ WERTE = {
     "maxchunkspertick": "50",
     "fullrenderplayerlimit": "1",
     "updateplayerlimit": "0",  # else never updated: the empty server pauses, nothing renders then
-    "display-whitelist": "true",  # nobody is on the list: no player appears on the map
+    "display-whitelist": "false",
     "showplayerfacesinmenu": "false",
     "allowwebchat": "false",
     "sendhealth": "false",
-    "sendposition": "false",
+    "sendposition": "true",
     "joinmessage": '""',
     "quitmessage": '""',
 }
-ZUSATZ = "hideores: true\nfetchskins: false\n"
-OHNE = re.compile(r"SimpleWebChatComponent|type: (chat|chatballoon|chatbox|playermarkers)\s")
+ZUSATZ = "hideores: true\n"
+OHNE = re.compile(r"SimpleWebChatComponent|type: (chat|chatballoon|chatbox)\s")
 
 text = zipfile.ZipFile(JAR).read("configuration.txt").decode().replace("\r\n", "\n")
 # components are list items "  - class:" with deeper indented, empty or comment lines
